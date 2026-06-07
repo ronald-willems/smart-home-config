@@ -1,0 +1,14 @@
+# Deploy manifest for scripts/deploy-homeassistant.sh
+# Format: local_path|remote_path (remote path is under Home Assistant /config)
+#
+homeassistant/templates/reterminal_epaper.yaml|templates/reterminal_epaper.yaml
+homeassistant/templates/ev_battery.yaml|templates/ev_battery.yaml
+homeassistant/templates/magister.yaml|templates/magister.yaml
+homeassistant/automations/reterminal_epaper.yaml|automations/reterminal_epaper.yaml
+homeassistant/automations/peblar_ev_charging.yaml|automations/peblar_ev_charging.yaml
+homeassistant/scripts/reterminal_epaper.yaml|scripts/reterminal_epaper.yaml
+homeassistant/scripts/kia_uvo_force_update.yaml|scripts/kia_uvo_force_update.yaml
+homeassistant/helpers/input_number/reterminal_placeholder.yaml|helpers/input_number/reterminal_placeholder.yaml
+homeassistant/helpers/input_number/car_charging.yaml|helpers/input_number/car_charging.yaml
+homeassistant/helpers/input_boolean/reterminal_placeholder.yaml|helpers/input_boolean/reterminal_placeholder.yaml
+homeassistant/helpers/input_boolean/car_charging.yaml|helpers/input_boolean/car_charging.yaml

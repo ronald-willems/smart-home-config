@@ -1,0 +1,7 @@
+# kia_uvo.force_update — IONIQ 5 (device id from HA device registry)
+ioniq_5_force_update:
+  alias: IONIQ 5 — Force vehicle data update
+  sequence:
+    - action: kia_uvo.force_update
+      data:
+        device_id: ed925a84a881951483f2c7a0720c904a

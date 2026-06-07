@@ -1,0 +1,9 @@
+# Merged into `input_boolean:` via !include_dir_merge_named helpers/input_boolean/
+#
+# Updated by automations in automations/peblar_ev_charging.yaml: approximates “charger
+# session authenticated” when the Peblar integration does not expose RFID/NFC state.
+# See that file for the derivation rules and caveats.
+
+peblar_ev_charger_session_authenticated:
+  name: Peblar session authenticated
+  icon: mdi:key-variant

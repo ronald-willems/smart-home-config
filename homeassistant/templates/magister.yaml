@@ -1,0 +1,12 @@
+# Replaced by native Magister integration sensors.
+# The start/end times and next-school-day date come directly from:
+#   sensor.magister_<child1_slug>_school_start_vandaag
+#   sensor.magister_<child1_slug>_school_einde_vandaag
+#   sensor.magister_<child1_slug>_volgende_schooldag
+#   sensor.magister_<child1_slug>_volgende_schooldag_start
+#   sensor.magister_<child1_slug>_volgende_schooldag_einde
+# where <child1_slug> / <child2_slug> are set in secrets.yaml (see secrets.yaml.example).
+#
+# The "before 18:00 → today, after 18:00 → next school day" presentation
+# logic now lives in the ESPHome display lambda (packages/reterminal_display.yaml).
+[]

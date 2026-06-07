@@ -1,0 +1,41 @@
+# Copy to deploy.local.yaml in the repo root (gitignored).
+# Used only by scripts/deploy-local.sh — not read by the device or ESPHome.
+# Format: one simple `key: value` per line (comments and blank lines OK).
+#
+#   cp deploy.local.yaml.example deploy.local.yaml
+
+# OTA target for esphome upload: mDNS hostname or LAN IP (port 3232/tcp).
+# Must match a device name + .local from esphome: name: in your YAML, or use IP.
+ota_device: esphome-web-c975d8.local
+
+# Optional: device config path (default: reTerminalESPHome.yaml)
+# device_yaml: reTerminalESPHome.yaml
+
+# --- Home Assistant deploy (Samba) ---
+# Used by scripts/deploy-homeassistant.sh
+#
+# Hostname or IP of your Home Assistant instance.
+ha_samba_host: homeassistant.local
+#
+# Samba share name that maps to /config (usually "config").
+ha_samba_share: config
+#
+# Manifest: local file listing repo paths -> remote paths under /config (see homeassistant/deploy.manifest).
+homeassistant_deploy_manifest: homeassistant/deploy.manifest
+#
+# Optional: force SMB protocol negotiation settings.
+# Default: SMB3
+# ha_samba_max_protocol: SMB3
+#
+# Optional: extra smbclient args (advanced). Example:
+# ha_samba_extra_args: "--option=client min protocol=SMB2 --option=client max protocol=SMB3"
+
+# Optional: Home Assistant base URL for REST API calls (scheme+host+port).
+ha_api_url: http://homeassistant.local:8123
+#
+# After upload (requires ha_api_token in secrets.yaml):
+# - none
+# - yaml_reload (template, automation, script, reload_core_config)
+# - template_reload
+# - restart
+ha_post_deploy_action: yaml_reload

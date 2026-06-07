@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:esphome.io)",
+      "WebFetch(domain:next.esphome.io)",
+      "WebFetch(domain:home-assistant.io)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:community.home-assistant.io)",
+      "WebFetch(domain:pictogrammers.com)",
+      "WebFetch(domain:wiki.seeedstudio.com)",
+
+      "Bash(./scripts/ha-get.sh *)",
+      "Bash(./scripts/ha-template.sh *)",
+
+      "Bash(command -v esphome)",
+      "Bash(esphome config *)",
+      "Bash(esphome compile *)"
+    ],
+    "deny": []
+  }
+}

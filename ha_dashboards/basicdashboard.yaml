@@ -1,0 +1,38 @@
+views:
+  - type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: New section
+          - show_name: false
+            show_icon: true
+            show_state: true
+            type: glance
+            entities:
+              - entity: sensor.dewarmte_ao_a_534_actual_temperature
+            title: Buiten temperatuur
+          - show_name: true
+            show_icon: true
+            show_state: true
+            type: glance
+            entities:
+              - entity: input_number.oplaad_percentage_ochtend
+              - entity: sensor.peblar_ev_charger_power
+              - entity: sensor.peblar_ev_charger_state
+              - entity: sensor.peblar_ev_charger_session_energy
+              - entity: sensor.peblar_ev_charger_session_energy
+              - entity: input_number.totaalkwhteladen
+            title: Auto
+            grid_options:
+              rows: 5
+          - show_name: true
+            show_icon: true
+            show_state: true
+            type: glance
+            entities:
+              - entity: sensor.p1_meter_power
+              - entity: sensor.dewarmte_ao_a_534_electricity_consumption
+              - entity: sensor.solaredge_current_power
+              - entity: sensor.peblar_ev_charger_power
+            title: Stroom

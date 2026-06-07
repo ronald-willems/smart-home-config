@@ -1,0 +1,91 @@
+# Included under Home Assistant `template:` e.g.:
+#   template: !include_dir_merge_list templates/
+#
+# This file must be a LIST (no top-level `template:` key).
+#
+# If you use a different weather entity, replace `weather.open_meteo`.
+
+- triggers:
+    - trigger: state
+      entity_id: weather.open_meteo
+    - trigger: time_pattern
+      minutes: "/15"
+  actions:
+    - action: weather.get_forecasts
+      data:
+        type: hourly
+      target:
+        entity_id: weather.open_meteo
+      response_variable: hourly
+  sensor:
+    - name: weather_h0_temperature
+      unique_id: weather_h0_temperature
+      unit_of_measurement: "°C"
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[0].get('temperature') | float(none) if fc|length > 0 else none }}
+    - name: weather_h0_precipitation
+      unique_id: weather_h0_precipitation
+      unit_of_measurement: "mm"
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[0].get('precipitation') | float(none) if fc|length > 0 else none }}
+    - name: weather_h0_condition
+      unique_id: weather_h0_condition
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[0].get('condition') if fc|length > 0 else none }}
+
+    - name: weather_h1_temperature
+      unique_id: weather_h1_temperature
+      unit_of_measurement: "°C"
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[1].get('temperature') | float(none) if fc|length > 1 else none }}
+    - name: weather_h1_precipitation
+      unique_id: weather_h1_precipitation
+      unit_of_measurement: "mm"
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[1].get('precipitation') | float(none) if fc|length > 1 else none }}
+    - name: weather_h1_condition
+      unique_id: weather_h1_condition
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[1].get('condition') if fc|length > 1 else none }}
+
+    - name: weather_h2_temperature
+      unique_id: weather_h2_temperature
+      unit_of_measurement: "°C"
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[2].get('temperature') | float(none) if fc|length > 2 else none }}
+    - name: weather_h2_precipitation
+      unique_id: weather_h2_precipitation
+      unit_of_measurement: "mm"
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[2].get('precipitation') | float(none) if fc|length > 2 else none }}
+    - name: weather_h2_condition
+      unique_id: weather_h2_condition
+      state: >-
+        {% set fc = hourly.get('weather.open_meteo', {}).get('forecast', []) if hourly is defined else [] %}
+        {{ fc[2].get('condition') if fc|length > 2 else none }}
+
+- number:
+    - name: power_other
+      unique_id: power_other
+      unit_of_measurement: "W"
+      min: -20000
+      max: 20000
+      step: 1
+      state: >-
+        {% set p1 = states('sensor.p1_meter_power')|float(0) %}
+        {% set solar = states('sensor.solaredge_current_power')|float(0) %}
+        {% set ev = states('sensor.peblar_ev_charger_power')|float(0) %}
+        {% set wp_kw = states('sensor.dewarmte_ao_a_534_electricity_consumption')|float(0) %}
+        {% set wp = wp_kw * 1000 %}
+        {{ (p1 + solar - ev - wp) | round(0) }}
+      set_value:
+        - delay:
+            seconds: 0

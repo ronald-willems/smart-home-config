@@ -1,0 +1,209 @@
+# Peblar + IONIQ 5 charging logic (repo-managed).
+# Requires: template `sensor.ev_battery_level_estimated`, helpers in helpers/input_number/car_charging.yaml,
+# helpers in helpers/input_boolean/car_charging.yaml (`input_boolean.peblar_ev_charger_session_authenticated`),
+# script `script.ioniq_5_force_update`, and the Peblar smart charging `select` entity (logical entity_id).
+#
+# Peblar mode control uses the standard Select actions (no device UUIDs):
+#   https://www.home-assistant.io/integrations/select/#action-select-option
+# The integration exposes one select with key `smart_charging`; default entity_id is typically
+# `select.peblar_ev_charger_smart_charging` (same device slug as `sensor.peblar_ev_charger_*`). If yours
+# differs (renamed entity), search-replace that entity id in this file or rename the entity in HA.
+#
+# Optional per-automation `id` must be unique; any string is allowed (use readable slugs). See:
+#   https://www.home-assistant.io/docs/automation/yaml/#id
+#
+# After deploying, remove the four matching automations from the UI (automations.yaml) to avoid duplicates.
+#
+# IONIQ 5 / Kia Connect: the vehicle sleeps and does not push live SoC. `kia_uvo.force_update` wakes the
+# telematics link; use it only when a fresh reading is needed (e.g. cable connected), not on a tight loop,
+# to avoid unnecessary load on the 12 V battery.
+
+- id: peblar_safety_smart_solar
+  alias: "Laden: Zet peblar terug op zon (veiligheid)"
+  description: >
+    Safety harness: when the EV is disconnected from the charger, or every hour while disconnected,
+    reset the Peblar mode toward smart solar (unless the user explicitly chose pure solar). Prevents
+    the charger staying in a night / default mode after unplugging.
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      hours: "*"
+      minutes: "0"
+    - trigger: state
+      entity_id: sensor.peblar_ev_charger_state
+      to: no_ev_connected
+  conditions:
+    - condition: state
+      entity_id: sensor.peblar_ev_charger_state
+      state: no_ev_connected
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: select.peblar_ev_charger_smart_charging
+          state: pure_solar
+  actions:
+    - action: select.select_option
+      target:
+        entity_id: select.peblar_ev_charger_smart_charging
+      data:
+        option: smart_solar
+
+- id: peblar_goal_reached_smart_solar
+  alias: "Laden: Zet peblar op zon als accu boven wens is"
+  description: >
+    Like the old “session kWh above budget” rule: numeric state when estimated SoC goes above the morning
+    goal, only while charging or suspended. If you only change the goal in the UI, this may not run until
+    the estimate updates or crosses the line again.
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.ev_battery_level_estimated
+      above: input_number.ev_charge_goal_morning
+  conditions:
+    - condition: state
+      entity_id: sensor.peblar_ev_charger_state
+      state:
+        - charging
+        - suspended
+  actions:
+    - action: select.select_option
+      target:
+        entity_id: select.peblar_ev_charger_smart_charging
+      data:
+        option: smart_solar
+
+- id: peblar_night_default_charge
+  alias: "Laden: Start laden in de avond"
+  description: >
+    At 23:00, 00:00, and 01:00, if the car is still charging and estimated SoC is below the morning goal,
+    set Peblar to default (grid / scheduled) mode so the pack can finish overnight. If the estimate already
+    meets or exceeds the goal, this automation does nothing.
+  mode: single
+  triggers:
+    # One time trigger, multiple clocks: https://www.home-assistant.io/docs/automation/trigger/#multiple-times
+    - trigger: time
+      at:
+        - "23:00:00"
+        - "00:00:00"
+        - "01:00:00"
+  conditions:
+    - condition: state
+      entity_id: sensor.peblar_ev_charger_state
+      state:
+        - charging
+        - suspended
+    # Numeric state: UI shows as “below”; non-numeric states (unknown/unavailable) do not pass.
+    - condition: numeric_state
+      entity_id: sensor.ev_battery_level_estimated
+      below: input_number.ev_charge_goal_morning
+  actions:
+    - action: select.select_option
+      target:
+        entity_id: select.peblar_ev_charger_smart_charging
+      data:
+        option: default
+
+- id: peblar_plug_in_force_update
+  alias: "Laden: Lader aankoppelen"
+  description: >
+    When a session starts (charger leaves no_ev_connected), run a one-shot Kia Connect force update so
+    SoC is less stale, then store the reported battery level in input_number.ev_battery_level_at_charge_connect
+    for the estimated-SoC template. Force updates are intentional and infrequent; the car sleeps and
+    excessive polling would stress the 12 V system.
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: sensor.peblar_ev_charger_state
+      to:
+        - charging
+        - suspended
+      from: no_ev_connected
+  actions:
+    - action: script.ioniq_5_force_update
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.ev_battery_level_at_charge_connect
+      data:
+        value: "{{ states('sensor.ioniq_5_ev_battery_level') | float(0) }}"
+
+# --- Session “authenticated” (RFID/NFC) — derived; not a native Peblar entity ---------------
+# Logic (empirical): after plug-in the charger often shows `suspended` until authorized; when
+# authorization succeeds, session energy resets to ~0 kWh. So:
+# - If the previous session left session energy > 0, we mark unauthenticated on connect and flip
+#   to authenticated when session energy drops to ~0 (the reset you see at the token).
+# - If the previous session was already ~0 kWh, there is no visible reset; we set authenticated
+#   to on at plug-in (can be true before NFC — the known caveat you accept).
+# Official note: session energy “resets when a new charging session starts” (Peblar docs); your
+# NFC reset observation is what makes the >0→0 transition detectable.
+# Clear when unplugged so the helper is off with no EV connected.
+
+- id: peblar_session_authenticated_on_plug_in
+  alias: "Laden: Peblar sessie geauthenticeerd (bij aankoppelen)"
+  description: >
+    Sets input_boolean.peblar_ev_charger_session_authenticated when a cable session starts:
+    if session energy still shows the previous session (> 0), wait for a reset; if already ~0,
+    assume authenticated cannot be detected and set on (accepted false positive risk).
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: sensor.peblar_ev_charger_state
+      from: no_ev_connected
+      to:
+        - charging
+        - suspended
+  actions:
+    - choose:
+        - conditions:
+            - condition: template
+              value_template: >
+                {{ states('sensor.peblar_ev_charger_session_energy') | float(0) > 0.0001 }}
+          sequence:
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.peblar_ev_charger_session_authenticated
+      default:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.peblar_ev_charger_session_authenticated
+
+- id: peblar_session_authenticated_on_session_energy_reset
+  alias: "Laden: Peblar sessie geauthenticeerd (session energy reset)"
+  description: >
+    When session energy falls from a positive value to ~0 while connected, treat as NFC/session
+    reset and set input_boolean.peblar_ev_charger_session_authenticated on.
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: sensor.peblar_ev_charger_session_energy
+  conditions:
+    - condition: template
+      value_template: >
+        {% set f = trigger.from_state.state %}
+        {% set t = trigger.to_state.state %}
+        {{ f not in ['unknown', 'unavailable', 'none'] and
+           t not in ['unknown', 'unavailable', 'none'] and
+           f | float(0) > 0.0001 and
+           t | float(0) <= 0.0001 }}
+    - condition: state
+      entity_id: sensor.peblar_ev_charger_state
+      state:
+        - charging
+        - suspended
+  actions:
+    - action: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.peblar_ev_charger_session_authenticated
+
+- id: peblar_session_authenticated_clear_on_unplug
+  alias: "Laden: Peblar sessie geauthenticeerd (uit bij loskoppelen)"
+  description: >
+    Turn off input_boolean.peblar_ev_charger_session_authenticated when no EV is connected.
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: sensor.peblar_ev_charger_state
+      to: no_ev_connected
+  actions:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.peblar_ev_charger_session_authenticated

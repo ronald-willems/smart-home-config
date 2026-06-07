@@ -1,0 +1,35 @@
+name: ESPHome validate
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ESPHome
+        run: pip install "esphome>=2025.11.0"
+
+      - name: Create CI secrets.yaml
+        run: |
+          {
+            echo 'wifi_ssid: "ci-placeholder"'
+            echo 'wifi_password: "ci-placeholder"'
+            echo 'magister_child1_slug: "child1_lastname"'
+            echo 'magister_child1_label: "Child 1"'
+            echo 'magister_child2_slug: "child2_lastname"'
+            echo 'magister_child2_label: "Child 2"'
+          } > secrets.yaml
+
+      - name: Validate configuration
+        run: esphome config reTerminalESPHome.yaml

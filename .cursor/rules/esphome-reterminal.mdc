@@ -1,0 +1,25 @@
+---
+description: ESPHome YAML for Seeed reTerminal E1001 — align with AGENTS.md and docs
+globs: "*.yaml"
+alwaysApply: false
+---
+
+# reTerminal E1001 / ESPHome
+
+Before editing `*.yaml` in this repo, read **`AGENTS.md`** (authoritative). This rule is a short mirror.
+
+## Must do
+
+- **Pins:** E1001 display SPI — CLK GPIO7, MOSI GPIO9, CS 10, DC 11, RST 12, BUSY 13 (typically `inverted: true`). See `docs/reterminal-e1001.md`.
+- **Docs:** For each `platform:` block, ground changes in the official ESPHome component page (esphome.io / next.esphome.io).
+- **E-paper:** Do not trigger full display updates on every update of fast HA sensors; use intervals, debounce, or manual refresh.
+- **Done means:** Suggest `esphome config reTerminalESPHome.yaml` and `esphome compile reTerminalESPHome.yaml` when changes are non-trivial.
+
+## Framework
+
+Prefer `esp32` + `framework: type: esp-idf` to match `reTerminalESPHome.yaml` unless the user asks to change.
+
+## Seeed wikis
+
+- https://wiki.seeedstudio.com/reterminal_e10xx_with_esphome/
+- https://wiki.seeedstudio.com/reterminal_e10xx_with_esphome_advanced/

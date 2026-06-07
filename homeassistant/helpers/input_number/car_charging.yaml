@@ -1,0 +1,17 @@
+# Merged into `input_number:` via !include_dir_merge_named helpers/input_number/
+ev_battery_level_at_charge_connect:
+  name: EV battery at charge connect
+  min: 0
+  max: 100
+  step: 1
+  unit_of_measurement: "%"
+  mode: box
+
+
+ev_charge_goal_morning:
+  name: EV charge goal for the morning
+  min: 0
+  max: 100
+  step: 1
+  unit_of_measurement: "%"
+  mode: box

@@ -1,0 +1,6 @@
+# Script definitions for `script: !include_dir_merge_named scripts/`
+# Example:
+#   refresh_epaper_dashboard:
+#     alias: Refresh e-paper dashboard
+#     sequence: []
+{}

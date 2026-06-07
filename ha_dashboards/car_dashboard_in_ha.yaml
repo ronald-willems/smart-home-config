@@ -1,0 +1,109 @@
+views:
+  - type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Basis
+          - type: entities
+            entities:
+              - entity: input_number.ev_charge_goal_morning
+              - entity: select.peblar_ev_charger_smart_charging
+          - show_name: true
+            show_icon: true
+            type: button
+            entity: script.ioniq_5_force_update
+            icon: mdi:car
+      - type: grid
+        cards:
+          - type: heading
+            heading: Geavanceerd
+            heading_style: title
+          - type: entities
+            entities:
+              - entity: number.ioniq_5_ac_charging_limit
+              - entity: number.peblar_ev_charger_charge_limit
+              - entity: switch.peblar_ev_charger_force_single_phase
+              - entity: switch.peblar_ev_charger_charge
+      - type: grid
+        cards:
+          - type: heading
+            heading: Laad historie
+            heading_style: title
+          - chart_type: line
+            period: 5minute
+            type: statistics-graph
+            entities:
+              - sensor.peblar_ev_charger_power
+            stat_types:
+              - mean
+            title: Laadsnelheid
+            days_to_show: 2
+          - chart_type: line
+            period: 5minute
+            type: statistics-graph
+            entities:
+              - sensor.peblar_ev_charger_session_energy
+            stat_types:
+              - state
+            days_to_show: 2
+          - chart_type: line
+            period: 5minute
+            type: statistics-graph
+            entities:
+              - sensor.ioniq_5_ev_battery_level
+              - sensor.ev_battery_level_estimated
+            stat_types:
+              - mean
+            days_to_show: 2
+            title: Batterij level
+          - chart_type: line
+            period: 5minute
+            type: statistics-graph
+            entities:
+              - sensor.p1_meter_power
+            title: Stroom verbruik
+            days_to_show: 2
+            stat_types:
+              - mean
+    max_columns: 4
+    title: Laden
+    cards: []
+    badges:
+      - type: entity
+        entity: sensor.peblar_ev_charger_state
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.peblar_ev_charger_power
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.ioniq_5_ev_battery_level
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.ev_battery_level_estimated
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.p1_meter_power
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.peblar_ev_charger_session_energy
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: input_number.ev_battery_level_at_charge_connect
+    header:
+      layout: responsive
+      badges_position: top
+      badges_wrap: wrap

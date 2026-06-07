@@ -1,0 +1,577 @@
+# reTerminal 7.5" e-paper UI: MDI icons + waveshare_epaper lambda (included from reTerminalESPHome.yaml via packages).
+#
+# Energy quadrant (linksonder) — Material Design Icons (no PNGs in git).
+# `file: mdi:…` is resolved by ESPHome at compile time (downloads from the MDI / Pictogrammers set).
+# After `esphome compile`, sources are cached under `.esphome/image/mdi/*.svg` (gitignored).
+# Library index: https://pictogrammers.com/library/mdi/ — per-icon pages, e.g.:
+#   https://pictogrammers.com/library/mdi/icon/home-lightning-bolt-outline
+#   https://pictogrammers.com/library/mdi/icon/heat-pump
+#   https://pictogrammers.com/library/mdi/icon/car-electric
+#   https://pictogrammers.com/library/mdi/icon/power-plug-outline
+#   https://pictogrammers.com/library/mdi/icon/solar-power
+#   https://pictogrammers.com/library/mdi/icon/target — laaddoel (48px, zelfde als laadstatus-rij)
+# Laadstatus (HA): sensor.peblar_ev_charger_display_status — enum afgeleid van state + smart + auth
+#   https://pictogrammers.com/library/mdi/icon/lightning-bolt
+#   https://pictogrammers.com/library/mdi/icon/weather-sunny (pure_solar)
+#   https://pictogrammers.com/library/mdi/icon/solar-power — smart_solar / fast_solar (zelfde als Zonnepanelen-rij, 48px)
+#   https://pictogrammers.com/library/mdi/icon/pause
+#   https://pictogrammers.com/library/mdi/icon/power-plug-off
+#   https://pictogrammers.com/library/mdi/icon/key-variant
+#   https://pictogrammers.com/library/mdi/icon/calendar-clock
+#   https://pictogrammers.com/library/mdi/icon/alert-circle-outline
+# Monochrome e-paper: BINARY + opaque + dither; invert_alpha fixes mdi polarity on e-paper.
+#
+# Never call `component.update: epaper_display` synchronously from automations that must stay
+# responsive (e.g. after HA mirrors update): waveshare refresh blocks for seconds and delays GPIO.
+# Use `script_defer_epaper_refresh` instead (debounced; mode restart).
+
+script:
+  - id: script_defer_epaper_refresh
+    mode: restart
+    then:
+      - delay: 1000ms
+      - component.update: epaper_display
+
+image:
+  - file: mdi:home-lightning-bolt-outline
+    id: icon_energy_net_home
+    type: BINARY
+    resize: 32x32
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:heat-pump
+    id: icon_energy_heat_pump
+    type: BINARY
+    resize: 32x32
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:car-electric
+    id: icon_energy_ev
+    type: BINARY
+    resize: 32x32
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:target
+    id: icon_ev_charge_goal
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:power-plug-outline
+    id: icon_energy_other
+    type: BINARY
+    resize: 32x32
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:solar-power
+    id: icon_energy_solar
+    type: BINARY
+    resize: 32x32
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:lightning-bolt
+    id: icon_charger_lightning
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:weather-sunny
+    id: icon_charger_sun
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:solar-power
+    id: icon_charger_solar_power
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:pause
+    id: icon_charger_pause
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:power-plug-off
+    id: icon_charger_unplug
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:key-variant
+    id: icon_charger_key
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:calendar-clock
+    id: icon_charger_clock
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:alert-circle-outline
+    id: icon_charger_error
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  # Weather (big condition icons)
+  - file: mdi:weather-sunny
+    id: icon_weather_sunny
+    type: BINARY
+    resize: 80x80
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:weather-cloudy
+    id: icon_weather_cloudy
+    type: BINARY
+    resize: 80x80
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:weather-partly-rainy
+    id: icon_weather_rain_light
+    type: BINARY
+    resize: 80x80
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:weather-rainy
+    id: icon_weather_rain_medium
+    type: BINARY
+    resize: 80x80
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  - file: mdi:weather-pouring
+    id: icon_weather_rain_heavy
+    type: BINARY
+    resize: 80x80
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+  # School (rechtsonder kwadrant): https://pictogrammers.com/library/mdi/icon/school
+  - file: mdi:school
+    id: icon_school
+    type: BINARY
+    resize: 48x48
+    transparency: opaque
+    dither: FLOYDSTEINBERG
+    invert_alpha: true
+
+spi:
+  clk_pin: GPIO7
+  mosi_pin: GPIO9
+
+display:
+  - platform: waveshare_epaper
+    id: epaper_display
+    model: 7.50inv2p
+    cs_pin: GPIO10
+    dc_pin: GPIO11
+    reset_pin:
+      number: GPIO12
+      inverted: false
+    busy_pin:
+      number: GPIO13
+      inverted: true
+    full_update_every: 30
+    update_interval: 60s
+    lambda: |-
+      // 7.5" landscape; 4 kwadranten — afmetingen uit display (zie display#display-rendering-engine)
+      const int W = it.get_width();
+      const int H = it.get_height();
+      const int MX = W / 2;
+      const int MY = H / 2;
+      const int pad = 8;
+      const int lh = 17;
+
+      auto row_num = [&](int x, int &y, const char *label, esphome::sensor::Sensor *s) {
+        if (std::isnan(s->state)) {
+          it.printf(x, y, id(font_body), "%s --", label);
+        } else {
+          it.printf(x, y, id(font_body), "%s %d", label, (int) s->state);
+        }
+        y += lh;
+      };
+
+      // --- Weer (linksboven) ---
+      {
+        const int qx0 = pad;
+        const int qy0 = pad;
+        const int qx1 = MX - pad;
+        const int qy1 = MY - pad;
+
+        const int cols = 3;
+        const int col_w = (qx1 - qx0) / cols;
+        const int icon_s = 80;
+        const int hour_h = 16;
+        const int gap_hour_icon = 4;
+        const int gap_icon_temp = 10;
+        const int gap_temp_precip = 6;
+
+        const int content_y0 = qy0;
+        const int content_h = qy1 - content_y0;
+        const int block_h = hour_h + gap_hour_icon + icon_s + gap_icon_temp + 26 + gap_temp_precip + 14;
+        const int y0 = content_y0 + std::max(0, (content_h - block_h) / 2);
+
+        auto pick_icon = [&](const std::string &cond) -> esphome::display::BaseImage * {
+          // Open-Meteo examples: rainy, cloudy, sunny, partlycloudy
+          if (cond == "sunny" || cond == "clear" || cond == "clear-night") return id(icon_weather_sunny);
+          if (cond == "rainy" || cond == "pouring") return id(icon_weather_rain_medium);
+          // fallback
+          return id(icon_weather_cloudy);
+        };
+
+        auto draw_col = [&](int idx, int hour24, esphome::sensor::Sensor *temp_c, esphome::sensor::Sensor *precip_mm,
+                            const std::string &cond) {
+          const int x0 = qx0 + idx * col_w;
+          const int cx = x0 + col_w / 2;
+
+          it.printf(cx, y0, id(font_body), TextAlign::TOP_CENTER, "%02d:00", hour24);
+
+          const int icon_x = cx - icon_s / 2;
+          const int icon_y = y0 + hour_h + gap_hour_icon;
+          it.image(icon_x, icon_y, pick_icon(cond), Color::BLACK, Color::WHITE);
+
+          const int ty = icon_y + icon_s + gap_icon_temp;
+          if (std::isnan(temp_c->state))
+            it.print(cx, ty, id(font_hero), TextAlign::TOP_CENTER, "--°C");
+          else
+            it.printf(cx, ty, id(font_hero), TextAlign::TOP_CENTER, "%.0f°C", temp_c->state);
+
+          if (std::isnan(precip_mm->state))
+            it.print(cx, ty + 30, id(font_body), TextAlign::TOP_CENTER, "-- mm");
+          else
+            it.printf(cx, ty + 30, id(font_body), TextAlign::TOP_CENTER, "%.1f mm", precip_mm->state);
+        };
+
+        const auto now = id(ha_time).now();
+        const int h0 = now.is_valid() ? now.hour : 0;
+        draw_col(0, h0, id(weather_h0_temperature), id(weather_h0_precipitation), id(weather_h0_condition).state);
+        draw_col(1, (h0 + 1) % 24, id(weather_h1_temperature), id(weather_h1_precipitation), id(weather_h1_condition).state);
+        draw_col(2, (h0 + 2) % 24, id(weather_h2_temperature), id(weather_h2_precipitation), id(weather_h2_condition).state);
+      }
+
+      // --- Auto (rechtsboven): batterij links; rechts daarvan twee regels doel + status (font_hero)
+      {
+        const int qx0 = MX + pad;
+        const int qy0 = pad;
+
+        const float goal_pct = id(input_number_ev_charge_goal_morning).state;
+        const float est_pct = id(sensor_ev_battery_level_estimated).state;
+        const bool have_goal = !std::isnan(goal_pct);
+        const bool have_est = !std::isnan(est_pct);
+
+        const int bat_w = 58;
+        const int cap_h = 5;
+        const int inner_pad = 4;
+        const int bat_inner_h_eff = 100;
+        const int bat_inner_h = bat_inner_h_eff + 2 * inner_pad;
+        const int goal_icon_s = 48;
+        const int st_icon_big = 48;
+        const int col_gap = 8;
+        const int bat_x = qx0;
+        const int bat_y = qy0;
+        const int right_col_x = bat_x + bat_w + 10;
+        const int bat_inner_x = bat_x + inner_pad;
+        const int bat_inner_y = bat_y + cap_h + inner_pad;
+        const int bat_inner_w = bat_w - 2 * inner_pad;
+        const int cap_w = 24;
+        const int fill_bottom = bat_inner_y + bat_inner_h_eff - 1;
+
+        const int row1_y = bat_y;
+        const int row2_y = row1_y + goal_icon_s + col_gap;
+
+        // Laadstatus: HA template sensor.peblar_ev_charger_display_status
+        std::string ds = id(txt_peblar_ev_charger_display_status).state;
+        while (!ds.empty() && (unsigned char) ds.back() <= 32)
+          ds.pop_back();
+        size_t da = 0;
+        while (da < ds.size() && (unsigned char) ds[da] <= 32)
+          da++;
+        ds = ds.substr(da);
+        std::string ds_l = ds;
+        for (char &c : ds_l)
+          c = (char) tolower((unsigned char) c);
+
+        esphome::display::BaseImage *ico_big = id(icon_charger_error);
+        if (ds_l == "charging")
+          ico_big = id(icon_charger_lightning);
+        else if (ds_l == "pure_solar")
+          ico_big = id(icon_charger_sun);
+        else if (ds_l == "smart_solar" || ds_l == "fast_solar")
+          ico_big = id(icon_charger_solar_power);
+        else if (ds_l == "paused")
+          ico_big = id(icon_charger_pause);
+        else if (ds_l == "not_authenticated")
+          ico_big = id(icon_charger_key);
+        else if (ds_l == "scheduled")
+          ico_big = id(icon_charger_clock);
+        else if (ds_l == "no_ev_connected")
+          ico_big = id(icon_charger_unplug);
+
+        char raw_lbl[40];
+        raw_lbl[0] = '\0';
+        const char *lbl = "Onbekend";
+        if (ds_l == "not_authenticated")
+          lbl = "NFC nodig";
+        else if (ds_l == "paused")
+          lbl = "Gepauzeerd";
+        else if (ds_l == "charging")
+          lbl = "Laden";
+        else if (ds_l == "pure_solar")
+          lbl = "Pure zon";
+        else if (ds_l == "smart_solar")
+          lbl = "Slim zon";
+        else if (ds_l == "fast_solar")
+          lbl = "Snellaad zon";
+        else if (ds_l == "scheduled")
+          lbl = "Gepland";
+        else if (ds_l == "no_ev_connected")
+          lbl = "Geen EV";
+        else if (ds_l == "error")
+          lbl = "Fout";
+        else if (!ds.empty()) {
+          snprintf(raw_lbl, sizeof raw_lbl, "%.20s", ds.c_str());
+          lbl = raw_lbl;
+        }
+
+        const int goal_text_x = right_col_x + goal_icon_s + col_gap;
+        const int goal_ty = row1_y + (goal_icon_s - 26) / 2;
+        const int st_text_x = right_col_x + st_icon_big + col_gap;
+        const int st_ty = row2_y + (st_icon_big - 26) / 2;
+
+        // Nok + omranding — op waveshare B/W is COLOR_ON = zwarte inkt, COLOR_OFF = papierwit
+        it.filled_rectangle(bat_x + (bat_w - cap_w) / 2, bat_y, cap_w, cap_h, esphome::display::COLOR_ON);
+        it.rectangle(bat_x, bat_y + cap_h, bat_w, bat_inner_h, esphome::display::COLOR_ON);
+
+        // Vulhoogte = volledige binnenhoogte (geen vaste zwarte band onderin — die maakte ~30px extra zwart).
+        if (bat_inner_h_eff > 0) {
+          if (have_goal) {
+            const int gh = (int) std::clamp((goal_pct / 100.0f) * (float) bat_inner_h_eff, 0.0f, (float) bat_inner_h_eff);
+            const int top_g = fill_bottom - gh + 1;
+            if (gh > 0) {
+              for (int py = top_g; py <= fill_bottom; py++) {
+                for (int px = bat_inner_x; px < bat_inner_x + bat_inner_w; px++) {
+                  if (((px + py) & 1) == 0)
+                    it.draw_pixel_at(px, py, esphome::display::COLOR_ON);
+                  else
+                    it.draw_pixel_at(px, py, esphome::display::COLOR_OFF);
+                }
+              }
+            }
+          }
+          if (have_est) {
+            const int ah = (int) std::clamp((est_pct / 100.0f) * (float) bat_inner_h_eff, 0.0f, (float) bat_inner_h_eff);
+            const int top_a = fill_bottom - ah + 1;
+            if (ah > 0)
+              it.filled_rectangle(bat_inner_x, top_a, bat_inner_w, ah, esphome::display::COLOR_ON);
+          }
+        }
+
+        // Witte cijfers als laatste — kunnen deels op grijs (doel), deels op zwart (geschat) liggen; geen aparte zwarte strook.
+        const int cx = bat_inner_x + bat_inner_w / 2;
+        const int ty = bat_inner_y + bat_inner_h_eff - 26 - 2;
+        if (have_est) {
+          const int ev = (int) std::clamp(est_pct, 0.0f, 99.0f);
+          it.printf(cx, ty, id(font_hero), esphome::display::COLOR_OFF, TextAlign::TOP_CENTER, "%02d", ev);
+        } else {
+          it.printf(cx, ty, id(font_hero), esphome::display::COLOR_OFF, TextAlign::TOP_CENTER, "%s", "--");
+        }
+
+        // Doel + status rechts van de batterij (tekst bovenop, niet onder de vulling)
+        it.image(right_col_x, row1_y, id(icon_ev_charge_goal), Color::BLACK, Color::WHITE);
+        if (have_goal)
+          it.printf(goal_text_x, goal_ty, id(font_hero), "%.0f%%", goal_pct);
+        else
+          it.print(goal_text_x, goal_ty, id(font_hero), "--");
+
+        it.image(right_col_x, row2_y, ico_big, Color::BLACK, Color::WHITE);
+        it.printf(st_text_x, st_ty, id(font_hero), "%s", lbl);
+      }
+
+      // --- Stroom (rechtsonder): kolom1 WP/EV/Overig | kolom2 leeg / Zon -W / Net P1 ---
+      {
+        const int qx0 = MX + pad;
+        const int qy0 = MY + pad;
+        const int qx1 = W - pad;
+        const int qy1 = H - pad;
+        const int qmid_x = (qx0 + qx1) / 2;
+
+        auto print_w = [&](int tx, int ty, esphome::sensor::Sensor *s, esphome::font::Font *f) {
+          if (std::isnan(s->state))
+            it.print(tx, ty, f, "--");
+          else
+            it.printf(tx, ty, f, "%.0f W", s->state);
+        };
+        // Producent: minteken voor duidelijke “-xxx W” (absolute waarde)
+        auto print_solar_minus = [&](int tx, int ty, esphome::sensor::Sensor *s, esphome::font::Font *f) {
+          if (std::isnan(s->state))
+            it.print(tx, ty, f, "--");
+          else
+            it.printf(tx, ty, f, "-%.0f W", std::fabs(s->state));
+        };
+
+        const int y0 = qy0;
+        const int row_h = (qy1 - y0) / 3;
+        const int y1 = y0;
+        const int y2 = y0 + row_h;
+        const int y3 = y0 + 2 * row_h;
+
+        // Zwarte lijnen = COLOR_ON (niet COLOR_OFF — dat is wit op wit na fill 0xFF)
+        it.filled_rectangle(qmid_x, y0, 1, qy1 - y0 + 1, esphome::display::COLOR_ON);
+        it.filled_rectangle(qx0, y2, qx1 - qx0 + 1, 1, esphome::display::COLOR_ON);
+        it.filled_rectangle(qx0, y3, qx1 - qx0 + 1, 1, esphome::display::COLOR_ON);
+
+        const int lx = qx0 + 4;
+        const int rx = qmid_x + 8;
+        const int icon_s = 32;
+        // Text starts to the right of the 32px icon (was 22 → overlapped labels)
+        const int tx_text = lx + icon_s + 8;
+        const int rtx_text = rx + icon_s + 8;
+        const int cap_val_gap = 17;
+
+        auto row_icon_y = [&](int y_row) { return y_row + (row_h - icon_s) / 2; };
+
+        const int iy1 = row_icon_y(y1);
+        const int iy2 = row_icon_y(y2);
+        const int iy3 = row_icon_y(y3);
+
+        // Kolom 1: Warmtepomp, EV, Overig (MDI) — icon links, tekst rechts, verticaal gecentreerd in rij
+        it.image(lx, iy1, id(icon_energy_heat_pump), Color::BLACK, Color::WHITE);
+        it.print(tx_text, iy1, id(font_caption), "Warmtepomp");
+        print_w(tx_text, iy1 + cap_val_gap, id(warmtepomp_power_w), id(font_hero));
+
+        it.image(lx, iy2, id(icon_energy_ev), Color::BLACK, Color::WHITE);
+        it.print(tx_text, iy2, id(font_caption), "Laadpaal");
+        print_w(tx_text, iy2 + cap_val_gap, id(sensor_peblar_ev_charger_power), id(font_hero));
+
+        it.image(lx, iy3, id(icon_energy_other), Color::BLACK, Color::WHITE);
+        it.print(tx_text, iy3, id(font_caption), "Overig");
+        print_w(tx_text, iy3 + cap_val_gap, id(power_other_w), id(font_hero));
+
+        // Kolom 2: Zon PV, Net huis (P1)
+        it.image(rx, iy2, id(icon_energy_solar), Color::BLACK, Color::WHITE);
+        it.print(rtx_text, iy2, id(font_caption), "Zonnepanelen");
+        print_solar_minus(rtx_text, iy2 + cap_val_gap, id(sensor_solaredge_current_power), id(font_hero));
+
+        it.image(rx, iy3, id(icon_energy_net_home), Color::BLACK, Color::WHITE);
+        it.print(rtx_text, iy3, id(font_caption), "Netto verbruik");
+        print_w(rtx_text, iy3 + cap_val_gap, id(p1_power), id(font_hero));
+      }
+
+      // --- School (linksonder): Magister tijden ---
+      // One row per child. Add a sibling by appending another `draw_student(...)` call.
+      // Sensors come directly from the Magister native integration; no HA template needed.
+      // Presentatielogica: voor 18:00 tonen we vandaag, daarna de volgende schooldag.
+      {
+        const int qx0 = pad;
+        const int qy0 = MY + pad;
+        const int qx1 = MX - pad;
+        const int qy1 = H - pad;
+        const int icon_s = 48;
+
+        it.print(qx0, qy0, id(font_title), "School");
+
+        const auto now_t = id(ha_time).now();
+        const bool after_cutoff = now_t.is_valid() && now_t.hour >= 18;
+
+        const char *wd_nl[] = {"zo", "ma", "di", "wo", "do", "vr", "za"};
+        const char *mn_nl[] = {"jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"};
+
+        // Returns "Vandaag", "Morgen", or "ma 18 mei" for a "YYYY-MM-DD" date string.
+        auto make_day_label = [&](const std::string &nd) -> std::string {
+          if (!now_t.is_valid() || nd.size() < 10) return "\xe2\x80\x94";
+          int ny   = atoi(nd.substr(0, 4).c_str());
+          int nm   = atoi(nd.substr(5, 2).c_str());
+          int nd_v = atoi(nd.substr(8, 2).c_str());
+          struct tm today_tm = {};
+          today_tm.tm_year = now_t.year - 1900;
+          today_tm.tm_mon  = now_t.month - 1;
+          today_tm.tm_mday = now_t.day_of_month;
+          time_t t_today = mktime(&today_tm);
+          struct tm next_tm = {};
+          next_tm.tm_year = ny - 1900;
+          next_tm.tm_mon  = nm - 1;
+          next_tm.tm_mday = nd_v;
+          time_t t_next = mktime(&next_tm);  // fills tm_wday
+          int diff = (int) ((t_next - t_today + 43200L) / 86400L);
+          if (diff == 0) return "Vandaag";
+          if (diff == 1) return "Morgen";
+          char buf[24];
+          snprintf(buf, sizeof(buf), "%s %d %s", wd_nl[next_tm.tm_wday], nd_v, mn_nl[nm - 1]);
+          return std::string(buf);
+        };
+
+        auto draw_student = [&](int row_y, int row_h, const char *name,
+                                esphome::text_sensor::TextSensor *today_start,
+                                esphome::text_sensor::TextSensor *today_end,
+                                esphome::text_sensor::TextSensor *next_date,
+                                esphome::text_sensor::TextSensor *next_start,
+                                esphome::text_sensor::TextSensor *next_end) {
+          const int icon_y = row_y + (row_h - icon_s) / 2;
+          it.image(qx0, icon_y, id(icon_school), Color::BLACK, Color::WHITE);
+
+          const int tx = qx0 + icon_s + 10;
+          it.printf(tx, row_y, id(font_body), "%s", name);
+
+          bool today_has_school = !today_start->state.empty() && today_start->state != "Geen";
+          bool show_next = after_cutoff || !today_has_school;
+
+          const std::string &s_str = show_next ? next_start->state : today_start->state;
+          const std::string &e_str = show_next ? next_end->state   : today_end->state;
+          bool is_vrij = s_str.empty() || s_str == "Geen";
+
+          char status_buf[32];
+          if (is_vrij) {
+            snprintf(status_buf, sizeof(status_buf), "Vrij");
+          } else {
+            snprintf(status_buf, sizeof(status_buf), "%s \xe2\x86\x92 %s", s_str.c_str(), e_str.c_str());
+          }
+
+          std::string day_lbl = show_next ? make_day_label(next_date->state) : "Vandaag";
+          it.printf(tx, row_y + 18, id(font_hero), "%s  %s", day_lbl.c_str(), status_buf);
+        };
+
+        // One row per child; add siblings by incrementing n_rows and appending draw_student().
+        const int rows_y0 = qy0 + 28;
+        const int rows_h = qy1 - rows_y0;
+        const int n_rows = 2;
+        const int row_h = rows_h / n_rows;
+
+        draw_student(rows_y0,           row_h, "${child1_label}",
+                     id(magister_child1_school_start_vandaag),
+                     id(magister_child1_school_einde_vandaag),
+                     id(magister_child1_volgende_schooldag),
+                     id(magister_child1_volgende_schooldag_start),
+                     id(magister_child1_volgende_schooldag_einde));
+        draw_student(rows_y0 + row_h,   row_h, "${child2_label}",
+                     id(magister_child2_school_start_vandaag),
+                     id(magister_child2_school_einde_vandaag),
+                     id(magister_child2_volgende_schooldag),
+                     id(magister_child2_volgende_schooldag_start),
+                     id(magister_child2_volgende_schooldag_einde));
+      }
+
+      // Waveshare B/W: buffer na clear = 0xFF (wit papier); draw_pixel COLOR_ON = bit 0 = zwarte inkt. COLOR_OFF/BLACK zou wit tekenen.
+      const int div_w = 2;
+      it.filled_rectangle(MX - 1, 0, div_w, H, esphome::display::COLOR_ON);
+      it.filled_rectangle(0, MY - 1, W, div_w, esphome::display::COLOR_ON);

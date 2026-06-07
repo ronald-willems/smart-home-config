@@ -1,0 +1,15 @@
+# ESPHome local secrets (never commit)
+secrets.yaml
+
+# Local CLI deploy target (never commit)
+deploy.local.yaml
+
+# ESPHome build cache / IDE
+.esphome/
+.pioenvs/
+.piolibdeps/
+
+# OS / editor
+.DS_Store
+*.swp
+*.swo
