@@ -503,6 +503,10 @@ display:
           int ny   = atoi(nd.substr(0, 4).c_str());
           int nm   = atoi(nd.substr(5, 2).c_str());
           int nd_v = atoi(nd.substr(8, 2).c_str());
+          // Non-date states ("unavailable"/"unknown") are >=10 chars so they pass the length
+          // check above, then parse to 0 → mn_nl[-1] is an out-of-bounds read whose garbage
+          // pointer crashes snprintf("%s", ...) with LoadProhibited. Validate the parsed date.
+          if (nm < 1 || nm > 12 || nd_v < 1 || nd_v > 31 || ny < 2000) return "\xe2\x80\x94";
           struct tm today_tm = {};
           today_tm.tm_year = now_t.year - 1900;
           today_tm.tm_mon  = now_t.month - 1;
@@ -517,8 +521,15 @@ display:
           if (diff == 0) return "Vandaag";
           if (diff == 1) return "Morgen";
           char buf[24];
-          snprintf(buf, sizeof(buf), "%s %d %s", wd_nl[next_tm.tm_wday], nd_v, mn_nl[nm - 1]);
+          int wd = next_tm.tm_wday;
+          if (wd < 0 || wd > 6) wd = 0;
+          snprintf(buf, sizeof(buf), "%s %d %s", wd_nl[wd], nd_v, mn_nl[nm - 1]);
           return std::string(buf);
+        };
+
+        // HA "no data" states must not be rendered as text or parsed as a date.
+        auto is_blank = [](const std::string &s) {
+          return s.empty() || s == "Geen" || s == "unavailable" || s == "unknown" || s == "None";
         };
 
         auto draw_student = [&](int row_y, int row_h, const char *name,
@@ -533,12 +544,12 @@ display:
           const int tx = qx0 + icon_s + 10;
           it.printf(tx, row_y, id(font_body), "%s", name);
 
-          bool today_has_school = !today_start->state.empty() && today_start->state != "Geen";
+          bool today_has_school = !is_blank(today_start->state);
           bool show_next = after_cutoff || !today_has_school;
 
           const std::string &s_str = show_next ? next_start->state : today_start->state;
           const std::string &e_str = show_next ? next_end->state   : today_end->state;
-          bool is_vrij = s_str.empty() || s_str == "Geen";
+          bool is_vrij = is_blank(s_str);
 
           char status_buf[32];
           if (is_vrij) {
