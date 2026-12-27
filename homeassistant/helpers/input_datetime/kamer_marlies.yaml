@@ -1,0 +1,10 @@
+# Merged into `input_datetime:` via !include_dir_merge_named helpers/input_datetime/
+#
+# Wake-up alarm time for Kamer Marlies. Dashboard-editable (time picker);
+# used by automations/kamer_marlies_wakeup.yaml.
+
+wakeup_time:
+  name: Wake-up time Kamer Marlies
+  has_date: false
+  has_time: true
+  icon: mdi:alarm

@@ -1,11 +1,13 @@
 # Deploy manifest for scripts/deploy-homeassistant.sh
 # Format: local_path|remote_path (remote path is under Home Assistant /config)
 #
+homeassistant/configuration.yaml|configuration.yaml
 homeassistant/templates/reterminal_epaper.yaml|templates/reterminal_epaper.yaml
 homeassistant/templates/ev_battery.yaml|templates/ev_battery.yaml
 homeassistant/templates/magister.yaml|templates/magister.yaml
 homeassistant/automations/reterminal_epaper.yaml|automations/reterminal_epaper.yaml
 homeassistant/automations/peblar_ev_charging.yaml|automations/peblar_ev_charging.yaml
+homeassistant/automations/kamer_marlies_wakeup.yaml|automations/kamer_marlies_wakeup.yaml
 homeassistant/scripts/reterminal_epaper.yaml|scripts/reterminal_epaper.yaml
 homeassistant/scripts/kia_uvo_force_update.yaml|scripts/kia_uvo_force_update.yaml
 homeassistant/scripts/peblar_toggle_charge_mode.yaml|scripts/peblar_toggle_charge_mode.yaml
@@ -13,3 +15,6 @@ homeassistant/helpers/input_number/reterminal_placeholder.yaml|helpers/input_num
 homeassistant/helpers/input_number/car_charging.yaml|helpers/input_number/car_charging.yaml
 homeassistant/helpers/input_boolean/reterminal_placeholder.yaml|helpers/input_boolean/reterminal_placeholder.yaml
 homeassistant/helpers/input_boolean/car_charging.yaml|helpers/input_boolean/car_charging.yaml
+homeassistant/helpers/light/kamer_marlies.yaml|helpers/light/kamer_marlies.yaml
+homeassistant/helpers/input_datetime/kamer_marlies.yaml|helpers/input_datetime/kamer_marlies.yaml
+homeassistant/helpers/input_boolean/kamer_marlies.yaml|helpers/input_boolean/kamer_marlies.yaml

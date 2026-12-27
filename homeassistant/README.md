@@ -26,7 +26,13 @@ Post-deploy actions (see `ha_post_deploy_action` in `deploy.local.yaml`):
 | `template_reload` | `template.reload` only |
 | `restart` | Full Home Assistant restart |
 
-## One-time `configuration.yaml` on Home Assistant
+## `configuration.yaml`
+
+[`configuration.yaml`](configuration.yaml) is managed in this repo and deployed with the manifest. Edit it here, not on the server: the next deploy overwrites server-side edits.
+
+- **Changes need a restart.** `yaml_reload` does not load new integrations or includes. After deploying a change, run **Developer Tools → YAML → Check configuration**, and only if it passes run [`./scripts/ha-restart.sh`](../scripts/ha-restart.sh).
+- **Keep secrets out.** Use `!secret name`; the values live in `/config/secrets.yaml` on the server, which is not in this repo.
+- **Not deployed on purpose:** `automations.yaml`, `scripts.yaml` and `scenes.yaml` belong to the Home Assistant UI.
 
 Use [splitting configuration](https://www.home-assistant.io/docs/configuration/splitting_configuration/) so **new files under a directory do not require editing `configuration.yaml` again**.
 
@@ -35,6 +41,8 @@ Use [splitting configuration](https://www.home-assistant.io/docs/configuration/s
 | `template` | `template: !include_dir_merge_list templates/` | Each file is a **list** of template entries. |
 | `script` | `script: !include_dir_merge_named scripts/` | Each file merges into one mapping. |
 | `input_number` | `input_number: !include_dir_merge_named helpers/input_number/` | Same pattern for `input_boolean`, etc. |
+| `input_datetime` | `input_datetime: !include_dir_merge_named helpers/input_datetime/` | Time pickers etc. (`has_time: true`). |
+| `group` (grouped lights) | `group: !include_dir_merge_named helpers/light/` | Creates `group.<name>`, **not** `light.<name>`. Use `group.<name>` as the target of `light.*` actions. |
 
 ### UI `automations.yaml` and repo `automations/` together
 

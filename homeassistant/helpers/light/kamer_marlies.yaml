@@ -1,0 +1,12 @@
+# Merged into `group:` via !include_dir_merge_named helpers/light/
+# This creates `group.kamer_marlies`, NOT `light.kamer_marlies`; light.* actions accept it as a target.
+#
+# Group for the two TRADFRI GU10 spots in area "Kamer Marlies".
+# Target this entity (not the individual bulbs) in automations, so future
+# bulbs added to `entities:` are included automatically in scenes/alarms.
+
+kamer_marlies:
+  name: Lichten Kamer Marlies
+  entities:
+    - light.ikea_of_sweden_tradfri_bulb_gu10_ws_345lm
+    - light.ikea_of_sweden_tradfri_bulb_gu10_ws_345lm_2

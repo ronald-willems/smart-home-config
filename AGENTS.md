@@ -160,7 +160,13 @@ Alternative to step 1: the ESPHome **Device Builder** desktop app or the HA add-
 
 ## Helper scripts (HA read access and debugging)
 
-Two thin scripts wrap the HA REST API so any agent or human can inspect and test without writing raw `curl` one-liners. Both read credentials from `secrets.yaml` and the API URL from `deploy.local.yaml` automatically.
+**Rule: always use these scripts to talk to Home Assistant** — never craft your own `curl` / raw REST statements. If a script is missing for what you need, ask the user to approve creating one; do not improvise one-off requests.
+
+Thin scripts wrap the HA REST API so any agent or human can inspect and test. They read credentials from `secrets.yaml` and the API URL from `deploy.local.yaml` automatically.
+
+- `scripts/ha-get.sh` — read entity state/attributes, `--update-entity`
+- `scripts/ha-template.sh` — render Jinja against live HA
+- `scripts/ha-restart.sh` — POST `homeassistant.restart`
 
 ### `scripts/ha-get.sh` — read entity state / attributes
 

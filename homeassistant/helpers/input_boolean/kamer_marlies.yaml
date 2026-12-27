@@ -1,0 +1,7 @@
+# Merged into `input_boolean:` via !include_dir_merge_named helpers/input_boolean/
+#
+# Enables/disables the Kamer Marlies wake-up light alarm.
+
+kamer_marlies_wakeup_enabled:
+  name: Wake-up alarm Kamer Marlies
+  icon: mdi:alarm-check

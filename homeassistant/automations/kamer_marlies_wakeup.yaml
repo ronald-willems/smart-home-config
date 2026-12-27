@@ -1,0 +1,51 @@
+# Wake-up light alarm for Kamer Marlies.
+# Requires:
+#   helpers/input_datetime/kamer_marlies.yaml    -> input_datetime.wakeup_time
+#   helpers/input_boolean/kamer_marlies.yaml     -> input_boolean.kamer_marlies_wakeup_enabled
+#   helpers/light/kamer_marlies.yaml             -> group.kamer_marlies (old-style group, not light.*)
+#
+# This file must be a YAML *list* (`- id: ...`): !include_dir_merge_list silently skips anything else.
+#
+# Fades from near-dark warm (2210 K) to bright neutral (3500 K) in 10 minutes: 100 steps of 6 seconds.
+# Brightness and color temperature are sent as separate, non-overlapping commands because IKEA TRADFRI
+# bulbs can abort a running brightness transition when a color command arrives.
+
+- id: kamer_marlies_wakeup
+  alias: "Wake-up light Kamer Marlies"
+  description: "Smooth fade-in of the Kamer Marlies spots at the configured alarm time."
+  mode: single
+
+  triggers:
+    - trigger: time
+      at: input_datetime.wakeup_time
+
+  conditions:
+    - condition: state
+      entity_id: input_boolean.kamer_marlies_wakeup_enabled
+      state: "on"
+
+  actions:
+    - repeat:
+        count: 100
+        sequence:
+          # Stop if the alarm was switched off mid-fade.
+          - if:
+              - condition: state
+                entity_id: input_boolean.kamer_marlies_wakeup_enabled
+                state: "off"
+            then:
+              - stop: "Wake-up alarm disabled during fade."
+          - action: light.turn_on
+            target:
+              entity_id: group.kamer_marlies
+            data:
+              brightness_pct: "{{ repeat.index }}"
+              transition: 1
+          - delay: "00:00:02"
+          - action: light.turn_on
+            target:
+              entity_id: group.kamer_marlies
+            data:
+              color_temp_kelvin: "{{ (2210 + (repeat.index - 1) * 1290 / 99) | round(0) | int }}"
+              transition: 1
+          - delay: "00:00:04"
