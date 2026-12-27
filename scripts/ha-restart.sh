@@ -1,57 +1,45 @@
 #!/usr/bin/env bash
-# Restart Home Assistant via the REST API.
+# Check the configuration, restart Home Assistant, and wait until it is running again.
+# Does not restart when the configuration is invalid.
 #
 # Usage:
-#   ./scripts/ha-restart.sh        POST homeassistant.restart
+#   ./scripts/ha-restart.sh        check, restart, wait (up to 5 minutes)
 #   ./scripts/ha-restart.sh -h     show this help
 #
-# Reads ha_api_url from deploy.local.yaml (default http://homeassistant.local:8123).
-# Reads ha_api_token from secrets.yaml.
+# Reads ha_api_url from deploy.local.yaml and ha_api_token from secrets.yaml.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEPLOY="$ROOT/deploy.local.yaml"
-SECRETS="$ROOT/secrets.yaml"
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then show_help "$0"; exit 0; fi
+ha_init
 
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
-  exit 0
-fi
+"$ROOT/scripts/ha-check-config.sh" || { echo "Not restarting: the configuration check failed." >&2; exit 1; }
 
-if [[ ! -f "$SECRETS" ]]; then
-  echo "Missing secrets.yaml — copy from secrets.yaml.example and fill values." >&2; exit 1
-fi
-
-# Minimal YAML scalar reader (key: value, no nesting, strips comments/quotes/whitespace).
-_get_scalar() {
-  local file="$1" key="$2" line rest
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ -z "${line//[[:space:]]/}" ]] && continue
-    [[ "$line" =~ ^[[:space:]]*# ]] && continue
-    if [[ "$line" =~ ^[[:space:]]*${key}:[[:space:]]*(.*)$ ]]; then
-      rest="${BASH_REMATCH[1]}"; rest="${rest//$'\r'/}"; rest="${rest%%#*}"
-      rest="${rest#"${rest%%[![:space:]]*}"}"; rest="${rest%"${rest##*[![:space:]]}"}"
-      [[ "$rest" == \"*\" ]] && rest="${rest#\"}" && rest="${rest%\"}"
-      [[ "$rest" == \'*\' ]] && rest="${rest#\'}" && rest="${rest%\'}"
-      printf '%s' "$rest"; return 0
-    fi
-  done < "$file"
+# Prints RUNNING, STARTING, STOPPING, ..., or DOWN when unreachable.
+_state() {
+  local body
+  body="$(HA_TIMEOUT=5 ha_api GET /api/config 2>/dev/null)" || { echo DOWN; return 0; }
+  jq -r '.state // "UNKNOWN"' <<< "$body" 2>/dev/null || echo UNKNOWN
 }
 
-HA_URL="${HA_API_URL:-}"
-[[ -z "$HA_URL" && -f "$DEPLOY" ]] && HA_URL="$(_get_scalar "$DEPLOY" ha_api_url)"
-HA_URL="${HA_URL:-http://homeassistant.local:8123}"
-
-HA_TOKEN="${HA_API_TOKEN:-$(_get_scalar "$SECRETS" ha_api_token)}"
-if [[ -z "$HA_TOKEN" ]]; then
-  echo "ha_api_token missing from secrets.yaml." >&2; exit 1
-fi
-
-curl -fsS \
-  -H "Authorization: Bearer ${HA_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -X POST \
-  -d '{}' \
-  "${HA_URL%/}/api/services/homeassistant/restart" >/dev/null
-
-echo "Home Assistant restart triggered."
+echo "Restarting Home Assistant..."
+rc=0
+ha_api POST /api/services/homeassistant/restart '{}' >/dev/null 2>&1 || rc=$?
+# Home Assistant often drops this connection while shutting down (curl exit 52 or 56), so the exit code
+# says little. What counts is whether it goes down and comes back.
+SECONDS=0
+until [[ "$(_state)" != "RUNNING" ]]; do
+  if [[ $SECONDS -ge 60 ]]; then
+    echo "Home Assistant did not go down within 60 seconds (restart call exit code $rc)." >&2
+    exit 1
+  fi
+  sleep 1
+done
+until [[ "$(_state)" == "RUNNING" ]]; do
+  if [[ $SECONDS -ge 300 ]]; then
+    echo "Home Assistant is not running after 5 minutes. Check it by hand." >&2
+    exit 1
+  fi
+  sleep 2
+done
+echo "Home Assistant is running again after ${SECONDS} seconds."

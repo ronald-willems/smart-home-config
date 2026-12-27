@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 cd "$ROOT"
-DEPLOY="$ROOT/deploy.local.yaml"
 EXAMPLE="$ROOT/deploy.local.yaml.example"
 
 if [[ ! -f "$DEPLOY" ]]; then
@@ -11,35 +10,8 @@ if [[ ! -f "$DEPLOY" ]]; then
   exit 1
 fi
 
-# Minimal "YAML": one scalar per line, `key: value`. Blank lines and # comments OK.
-# No lists, no multiline values — see deploy.local.yaml.example.
-_deploy_get_scalar() {
-  local file="$1" key="$2"
-  local line rest
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ -z "${line//[[:space:]]/}" ]] && continue
-    [[ "$line" =~ ^[[:space:]]*# ]] && continue
-    if [[ "$line" =~ ^[[:space:]]*${key}:[[:space:]]*(.*)$ ]]; then
-      rest="${BASH_REMATCH[1]}"
-      rest="${rest//$'\r'/}"
-      rest="${rest%%#*}"
-      rest="${rest#"${rest%%[![:space:]]*}"}"
-      rest="${rest%"${rest##*[![:space:]]}"}"
-      if [[ "$rest" == \"*\" ]]; then
-        rest="${rest#\"}"
-        rest="${rest%\"}"
-      elif [[ "$rest" == \'*\' ]]; then
-        rest="${rest#\'}"
-        rest="${rest%\'}"
-      fi
-      printf '%s' "$rest"
-      return 0
-    fi
-  done < "$file"
-}
-
-_file_ota="$(_deploy_get_scalar "$DEPLOY" ota_device)"
-_file_cfg="$(_deploy_get_scalar "$DEPLOY" device_yaml)"
+_file_ota="$(get_scalar "$DEPLOY" ota_device)"
+_file_cfg="$(get_scalar "$DEPLOY" device_yaml)"
 
 CONFIG="${_file_cfg:-reTerminalESPHome.yaml}"
 

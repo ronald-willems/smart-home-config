@@ -35,7 +35,7 @@ ha_api_url: http://homeassistant.local:8123
 #
 # After upload (requires ha_api_token in secrets.yaml):
 # - none
-# - yaml_reload (template, automation, script, reload_core_config)
+# - yaml_reload (groups, input_* helpers, template, automation, script, core config)
 # - template_reload
 # - restart
 ha_post_deploy_action: yaml_reload

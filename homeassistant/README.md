@@ -22,15 +22,17 @@ Post-deploy actions (see `ha_post_deploy_action` in `deploy.local.yaml`):
 | Value | Behavior |
 | ----- | -------- |
 | `none` | Upload only |
-| `yaml_reload` | `template.reload`, `automation.reload`, `script.reload`, `homeassistant.reload_core_config` |
+| `yaml_reload` | Reloads groups (including light groups), `input_boolean`, `input_number`, `input_datetime`, then templates, automations, scripts and the core config |
 | `template_reload` | `template.reload` only |
-| `restart` | Full Home Assistant restart |
+| `restart` | Configuration check, full restart, wait until Home Assistant is back |
+
+Every deploy compares the uploaded files with the repo before it reloads anything. To see what a deploy would change without uploading, run `./scripts/deploy-homeassistant.sh --diff`.
 
 ## `configuration.yaml`
 
 [`configuration.yaml`](configuration.yaml) is managed in this repo and deployed with the manifest. Edit it here, not on the server: the next deploy overwrites server-side edits.
 
-- **Changes need a restart.** `yaml_reload` does not load new integrations or includes. After deploying a change, run **Developer Tools → YAML → Check configuration**, and only if it passes run [`./scripts/ha-restart.sh`](../scripts/ha-restart.sh).
+- **Changes need a restart.** `yaml_reload` does not load new integrations or includes. After deploying a change, run [`./scripts/ha-restart.sh`](../scripts/ha-restart.sh). It checks the configuration first and does not restart if that fails.
 - **Keep secrets out.** Use `!secret name`; the values live in `/config/secrets.yaml` on the server, which is not in this repo.
 - **Not deployed on purpose:** `automations.yaml`, `scripts.yaml` and `scenes.yaml` belong to the Home Assistant UI.
 

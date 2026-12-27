@@ -89,7 +89,9 @@ Repo automations live under [`homeassistant/automations/`](homeassistant/automat
 
 - **Several clock times** — Prefer one [`time`](https://www.home-assistant.io/docs/automation/trigger/#time-trigger) trigger with **`at:`** as a **list** ([multiple times](https://www.home-assistant.io/docs/automation/trigger/#multiple-times)) instead of many separate `time_pattern` blocks when the intent is “fire at these wall-clock times.”
 
-- **Samba deploy noise** — When using [`scripts/deploy-homeassistant.sh`](scripts/deploy-homeassistant.sh), **`NT_STATUS_OBJECT_NAME_COLLISION`** from `smbclient` on **`mkdir`** usually means the remote folder **already exists**; uploads can still succeed. Treat as noise unless **`put`** or auth fails.
+- **Deploy output** — [`scripts/deploy-homeassistant.sh`](scripts/deploy-homeassistant.sh) hides the harmless "directory already exists" messages from `smbclient`, so any `NT_STATUS_...` line it does show is a real problem. It stops before reloading when an upload fails or the server does not match the repo.
+
+- **Reload or restart?** — `yaml_reload` covers automations, scripts, templates, `input_boolean` / `input_number` / `input_datetime` helpers and light groups. A change in `configuration.yaml` itself (new integration or include) needs `scripts/ha-restart.sh`.
 
 **Rule of thumb:** if advice conflicts with the pages above for your HA/ESPHome versions, **prefer the official docs** over forum snippets or memory.
 
@@ -160,13 +162,40 @@ Alternative to step 1: the ESPHome **Device Builder** desktop app or the HA add-
 
 ## Helper scripts (HA read access and debugging)
 
-**Rule: always use these scripts to talk to Home Assistant** — never craft your own `curl` / raw REST statements. If a script is missing for what you need, ask the user to approve creating one; do not improvise one-off requests.
+**Rule: always use these scripts to talk to Home Assistant and the ESPHome device** — never craft your own `curl` / raw REST / `smbclient` statements. If a script is missing for what you need, ask the user to approve creating one; do not improvise one-off requests.
 
-Thin scripts wrap the HA REST API so any agent or human can inspect and test. They read credentials from `secrets.yaml` and the API URL from `deploy.local.yaml` automatically.
+They read credentials from `secrets.yaml` and the API URL from `deploy.local.yaml` by themselves. Run any of them with `-h` for its options.
 
-- `scripts/ha-get.sh` — read entity state/attributes, `--update-entity`
-- `scripts/ha-template.sh` — render Jinja against live HA
-- `scripts/ha-restart.sh` — POST `homeassistant.restart`
+| Script | Use it to | Effect |
+|---|---|---|
+| `scripts/ha-get.sh` | Read an entity's current state and attributes | Read-only, except `--update-entity` |
+| `scripts/ha-template.sh` | Render Jinja on the live HA; shows HA's error message | Read-only |
+| `scripts/ha-history.sh` | See how entities changed over time ("why did the light go off?") | Read-only |
+| `scripts/ha-logs.sh` | Search the HA log, e.g. `ha-logs.sh tuya` | Read-only |
+| `scripts/ha-check-config.sh` | Check the configuration that is on the server | Read-only |
+| `scripts/deploy-homeassistant.sh --diff` | See what a deploy would change | Read-only |
+| `scripts/deploy-homeassistant.sh` | Upload, verify and reload | **Write: ask first** |
+| `scripts/ha-restart.sh` | Check the configuration, restart, wait until HA is back | **Write: ask first** |
+| `scripts/deploy-local.sh` | Compile and flash the ESPHome device | **Write: ask first** |
+
+Shared code (settings, API calls, masking) lives in `scripts/lib/common.sh`. New scripts should source it and must never print a token or password.
+
+### Reading `/Volumes/config` directly
+
+When the user has the Home Assistant share mounted at `/Volumes/config`, agents may **read** files there. This needs no password: macOS already logged in when the user connected the share. If it is not mounted, ask the user to connect it; do not mount it yourself.
+
+- **Read-only.** Never write, move or delete anything there. Changes go through the repo and `deploy-homeassistant.sh`.
+- **Never read `secrets.yaml` or `.storage/`**, also not through a recursive search. They hold passwords, tokens and keys. Exclude them, e.g. `grep -r --exclude-dir=.storage --exclude=secrets.yaml`.
+- Other files can contain credentials too (old configs, logs, databases, `custom_components` settings). Read only what the task needs.
+
+### Keep passwords out of the conversation
+
+Everything an agent reads or prints is sent to the LLM provider.
+
+- Never open or print the repo's `secrets.yaml`. The scripts read it for you and tell you when a value they need is missing.
+- Do not run the scripts with `bash -x`, and do not print their environment.
+- `ha-logs.sh` masks credentials and email addresses, but only on a best-effort basis. Search for something specific instead of dumping the whole log.
+- If a secret does end up in the conversation, tell the user right away so they can change it.
 
 ### `scripts/ha-get.sh` — read entity state / attributes
 
@@ -217,10 +246,21 @@ EOF
 
 Scripts resolve `secrets.yaml` / `deploy.local.yaml` from the repo via their own path — no `cd` required if you invoke them by absolute path.
 
+### `scripts/ha-history.sh` and `scripts/ha-logs.sh` — find out what happened
+
+```bash
+./scripts/ha-history.sh --hours 0.5 light.kamer_marlies automation.wake_up_light_kamer_marlies
+./scripts/ha-history.sh --hours 24 --attr temperature climate.your_eurom_heater
+./scripts/ha-logs.sh tuya                  # warnings and errors that mention tuya
+./scripts/ha-logs.sh --all --lines 20 zha  # include INFO/DEBUG lines
+```
+
+Home Assistant does not record every attribute: light brightness and color are missing from the history.
+
 ### Permission model for agents
 
-- `ha-get.sh` (read) and `ha-template.sh` (read) — safe to approve for all calls; no persistent HA state changes.
-- `--update-entity` (write) and all deploy scripts — require explicit approval per session; see agent-specific settings below.
+- `ha-get.sh`, `ha-template.sh`, `ha-history.sh`, `ha-logs.sh`, `ha-check-config.sh` and `deploy-homeassistant.sh --diff` only read; no persistent HA state changes.
+- `--update-entity` (write), `ha-restart.sh` and all deploys — require explicit approval per session; see agent-specific settings below.
 
 ## Definition of done (validation)
 
@@ -259,7 +299,7 @@ Instructions in this file apply to **all agents**. Tool permissions and agent-sp
 
 | Agent | Settings location | Notes |
 |---|---|---|
-| **Claude Code** | [`.claude/settings.json`](.claude/settings.json) | Committed. Auto-approves `./scripts/ha-get.sh *`, `./scripts/ha-template.sh *`, `esphome config *`, `esphome compile *`, and web fetch for docs domains. |
+| **Claude Code** | [`.claude/settings.json`](.claude/settings.json) | Committed. Auto-approves `./scripts/ha-get.sh *`, `./scripts/ha-template.sh *`, `esphome config *`, `esphome compile *`, and web fetch for docs domains. Blocks reading `secrets.yaml` (repo and server) and `/Volumes/config/.storage/`. |
 | **Claude Code (local override)** | `.claude/settings.local.json` | Gitignored. Per-machine extras only (e.g. `Read(/tmp/**)` for background task output). |
 | **Cursor** | [`.cursor/rules/esphome-reterminal.mdc`](.cursor/rules/esphome-reterminal.mdc) | Cursor-specific supplements; `AGENTS.md` remains authoritative. |
 
@@ -267,7 +307,8 @@ Instructions in this file apply to **all agents**. Tool permissions and agent-sp
 
 | Script | What it does |
 |---|---|
-| [`./scripts/deploy-homeassistant.sh`](scripts/deploy-homeassistant.sh) | Upload YAML to HA via Samba + trigger reload |
+| [`./scripts/deploy-homeassistant.sh`](scripts/deploy-homeassistant.sh) | Upload YAML to HA via Samba, verify it, trigger reload |
+| [`./scripts/ha-restart.sh`](scripts/ha-restart.sh) | Check the configuration and restart HA |
 | [`./scripts/deploy-local.sh`](scripts/deploy-local.sh) | Compile ESPHome + OTA flash to device |
 
 ## Cursor-only supplement

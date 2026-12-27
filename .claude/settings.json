@@ -17,6 +17,10 @@
       "Bash(esphome config *)",
       "Bash(esphome compile *)"
     ],
-    "deny": []
+    "deny": [
+      "Read(./secrets.yaml)",
+      "Read(//Volumes/config/secrets.yaml)",
+      "Read(//Volumes/config/.storage/**)"
+    ]
   }
 }
