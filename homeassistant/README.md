@@ -42,7 +42,7 @@ Use [splitting configuration](https://www.home-assistant.io/docs/configuration/s
 | `script` | `script: !include_dir_merge_named scripts/` | Each file merges into one mapping. |
 | `input_number` | `input_number: !include_dir_merge_named helpers/input_number/` | Same pattern for `input_boolean`, etc. |
 | `input_datetime` | `input_datetime: !include_dir_merge_named helpers/input_datetime/` | Time pickers etc. (`has_time: true`). |
-| `group` (grouped lights) | `group: !include_dir_merge_named helpers/light/` | Creates `group.<name>`, **not** `light.<name>`. Use `group.<name>` as the target of `light.*` actions. |
+| `light` (light groups) | `light: !include_dir_merge_list helpers/light/` | Each file is a **list** of `- platform: group` entries. Creates `light.<name>` with brightness/color controls; an old-style `group:` entry only toggles. |
 
 ### UI `automations.yaml` and repo `automations/` together
 

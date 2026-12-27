@@ -16,7 +16,7 @@ template: !include_dir_merge_list templates/
 
 input_number: !include_dir_merge_named helpers/input_number/
 input_boolean: !include_dir_merge_named helpers/input_boolean/
-group: !include_dir_merge_named helpers/light/
+light: !include_dir_merge_list helpers/light/
 input_datetime: !include_dir_merge_named helpers/input_datetime/
 
 scene: !include scenes.yaml

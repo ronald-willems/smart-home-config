@@ -1,12 +1,13 @@
-# Merged into `group:` via !include_dir_merge_named helpers/light/
-# This creates `group.kamer_marlies`, NOT `light.kamer_marlies`; light.* actions accept it as a target.
+# Merged into `light:` via !include_dir_merge_list helpers/light/ (each file is a YAML *list*).
 #
-# Group for the two TRADFRI GU10 spots in area "Kamer Marlies".
-# Target this entity (not the individual bulbs) in automations, so future
-# bulbs added to `entities:` are included automatically in scenes/alarms.
+# Light group for the two TRADFRI GU10 spots in area "Kamer Marlies". Creates `light.kamer_marlies`
+# (entity_id comes from `name`), with brightness and color temperature controls on dashboards.
+# Target this entity (not the individual bulbs) in automations, so bulbs added to `entities:`
+# are included automatically. Docs: https://www.home-assistant.io/integrations/group/
 
-kamer_marlies:
-  name: Lichten Kamer Marlies
+- platform: group
+  name: Kamer Marlies
+  unique_id: kamer_marlies_light_group
   entities:
     - light.ikea_of_sweden_tradfri_bulb_gu10_ws_345lm
     - light.ikea_of_sweden_tradfri_bulb_gu10_ws_345lm_2
