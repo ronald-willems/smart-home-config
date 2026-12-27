@@ -8,6 +8,7 @@ homeassistant/templates/magister.yaml|templates/magister.yaml
 homeassistant/automations/reterminal_epaper.yaml|automations/reterminal_epaper.yaml
 homeassistant/automations/peblar_ev_charging.yaml|automations/peblar_ev_charging.yaml
 homeassistant/automations/kamer_marlies_wakeup.yaml|automations/kamer_marlies_wakeup.yaml
+homeassistant/automations/kamer_marlies_dimmer.yaml|automations/kamer_marlies_dimmer.yaml
 homeassistant/scripts/reterminal_epaper.yaml|scripts/reterminal_epaper.yaml
 homeassistant/scripts/kia_uvo_force_update.yaml|scripts/kia_uvo_force_update.yaml
 homeassistant/scripts/peblar_toggle_charge_mode.yaml|scripts/peblar_toggle_charge_mode.yaml

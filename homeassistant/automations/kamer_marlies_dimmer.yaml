@@ -1,0 +1,119 @@
+# Two IKEA remotes (ZHA) control light.kamer_marlies:
+#   "Kleine dimmer Marlies" (RODRET, on/off) and "Grote dimmer Marlies" (STYRBAR / Remote Control N2, on/off/left/right)
+#
+#   Short press on/off  -> light on (last brightness) / off
+#   Hold on/off         -> dim up / down until released; dimming down never switches the light off
+#   Short press left/right -> one step (300 K) warmer / cooler white
+#   Hold left/right        -> warmer / cooler until released
+#
+# Left/right only work while the light is on. The bulbs are white spectrum (2202-4000 K), not RGB.
+# Both remotes share one automation, so the last button pressed always wins.
+#
+# The buttons are event entities: their state is the time of the last event, `event_type` says what happened.
+# `mode: restart` makes the release event (long_press_end) cancel a running loop. Loops also end by
+# themselves after the full range, in case the release event is lost.
+#
+# Turning the light off or dimming it during the wake-up fade stops that fade, see kamer_marlies_wakeup.yaml.
+
+- id: kamer_marlies_dimmer
+  alias: "Dimmer Kamer Marlies"
+  description: "Both IKEA remotes: on/off switches the Kamer Marlies spots or dims them when held, left/right makes them warmer/cooler."
+  mode: restart
+
+  triggers:
+    - trigger: state
+      entity_id:
+        - event.ikea_of_sweden_rodret_dimmer_on_button
+        - event.ikea_of_sweden_remote_control_n2_on_button
+      not_to: ["unavailable", "unknown"]
+      id: "on"
+    - trigger: state
+      entity_id:
+        - event.ikea_of_sweden_rodret_dimmer_off_button
+        - event.ikea_of_sweden_remote_control_n2_off_button
+      not_to: ["unavailable", "unknown"]
+      id: "off"
+    - trigger: state
+      entity_id: event.ikea_of_sweden_remote_control_n2_left_button
+      not_to: ["unavailable", "unknown"]
+      id: "left"
+    - trigger: state
+      entity_id: event.ikea_of_sweden_remote_control_n2_right_button
+      not_to: ["unavailable", "unknown"]
+      id: "right"
+
+  conditions:
+    # Ignore old events that reappear after a restart or when the switch becomes available again.
+    - condition: template
+      value_template: "{{ (now() - as_datetime(trigger.to_state.state)).total_seconds() < 5 }}"
+
+  actions:
+    - variables:
+        event_type: "{{ trigger.to_state.attributes.event_type }}"
+        start: "{{ state_attr('light.kamer_marlies', 'brightness') | int(0) }}"
+        start_kelvin: "{{ state_attr('light.kamer_marlies', 'color_temp_kelvin') | int(3000) }}"
+        # Left = warmer (lower kelvin), right = cooler.
+        direction: "{{ -1 if trigger.id == 'left' else 1 }}"
+    - choose:
+        - conditions: "{{ trigger.id == 'on' and event_type == 'press_end' }}"
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.kamer_marlies
+
+        - conditions: "{{ trigger.id == 'off' and event_type == 'press_end' }}"
+          sequence:
+            - action: light.turn_off
+              target:
+                entity_id: light.kamer_marlies
+
+        - conditions: "{{ trigger.id == 'on' and event_type == 'long_press_start' }}"
+          sequence:
+            - repeat:
+                count: 13
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      entity_id: light.kamer_marlies
+                    data:
+                      brightness: "{{ [start + repeat.index * 20, 255] | min }}"
+                      transition: 0.5
+                  - delay:
+                      milliseconds: 500
+
+        - conditions: "{{ trigger.id == 'off' and event_type == 'long_press_start' and is_state('light.kamer_marlies', 'on') }}"
+          sequence:
+            - repeat:
+                count: 13
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      entity_id: light.kamer_marlies
+                    data:
+                      brightness: "{{ [start - repeat.index * 20, 3] | max }}"
+                      transition: 0.5
+                  - delay:
+                      milliseconds: 500
+
+        - conditions: "{{ trigger.id in ['left', 'right'] and event_type == 'press_end' and is_state('light.kamer_marlies', 'on') }}"
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.kamer_marlies
+              data:
+                color_temp_kelvin: "{{ [[start_kelvin + direction * 300, 2202] | max, 4000] | min }}"
+                transition: 0.5
+
+        - conditions: "{{ trigger.id in ['left', 'right'] and event_type == 'long_press_start' and is_state('light.kamer_marlies', 'on') }}"
+          sequence:
+            - repeat:
+                count: 12
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      entity_id: light.kamer_marlies
+                    data:
+                      color_temp_kelvin: "{{ [[start_kelvin + direction * repeat.index * 150, 2202] | max, 4000] | min }}"
+                      transition: 0.5
+                  - delay:
+                      milliseconds: 500

@@ -6,9 +6,16 @@
 #
 # This file must be a YAML *list* (`- id: ...`): !include_dir_merge_list silently skips anything else.
 #
-# Fades from near-dark warm (2210 K) to bright neutral (3500 K) in 10 minutes: 100 steps of 6 seconds.
+# Fades from dim warm (5%, 2210 K) to bright neutral (3500 K) in 10 minutes: 100 steps of 6 seconds.
 # Brightness and color temperature are sent as separate, non-overlapping commands because IKEA TRADFRI
 # bulbs can abort a running brightness transition when a color command arrives.
+#
+# Manual override: if the light is switched off, or its brightness is no longer what the previous step
+# set, the fade stops for that day and leaves the light alone. The tolerance of 8 (out of 255, about 3%)
+# absorbs rounding and late reports from the bulbs, so smaller manual changes are not noticed.
+#
+# The bulbs reported "off" a few seconds after a start at 1%, without anyone touching them. So the fade
+# starts at 5%, and "off" only counts as a manual change after the first 5 steps (30 seconds).
 
 - id: kamer_marlies_wakeup
   alias: "Wake-up light Kamer Marlies"
@@ -35,17 +42,39 @@
                 state: "off"
             then:
               - stop: "Wake-up alarm disabled during fade."
+          # Stop if someone changed the light since the previous step.
+          - if:
+              - condition: template
+                value_template: >
+                  {% set actual = state_attr('light.kamer_marlies', 'brightness') %}
+                  {% set expected = 13 + (repeat.index - 2) * 242 / 99 %}
+                  {{ repeat.index > 1
+                     and ((repeat.index > 5 and is_state('light.kamer_marlies', 'off'))
+                          or (actual is number and (actual - expected) | abs > 8)) }}
+            then:
+              - stop: "Light changed manually during fade."
           - action: light.turn_on
             target:
               entity_id: light.kamer_marlies
             data:
-              brightness_pct: "{{ repeat.index }}"
+              brightness: "{{ (13 + (repeat.index - 1) * 242 / 99) | round(0) | int }}"
               transition: 1
           - delay: "00:00:02"
-          - action: light.turn_on
-            target:
-              entity_id: light.kamer_marlies
-            data:
-              color_temp_kelvin: "{{ (2210 + (repeat.index - 1) * 1290 / 99) | round(0) | int }}"
-              transition: 1
+          # A color command would switch the light back on, so check for "off" here too.
+          - if:
+              - condition: template
+                value_template: "{{ repeat.index > 5 and is_state('light.kamer_marlies', 'off') }}"
+            then:
+              - stop: "Light switched off manually during fade."
+          - if:
+              - condition: state
+                entity_id: light.kamer_marlies
+                state: "on"
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id: light.kamer_marlies
+                data:
+                  color_temp_kelvin: "{{ (2210 + (repeat.index - 1) * 1290 / 99) | round(0) | int }}"
+                  transition: 1
           - delay: "00:00:04"
