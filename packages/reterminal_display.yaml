@@ -33,148 +33,76 @@ script:
       - component.update: epaper_display
 
 image:
-  - file: mdi:home-lightning-bolt-outline
-    id: icon_energy_net_home
-    type: BINARY
-    resize: 32x32
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:heat-pump
-    id: icon_energy_heat_pump
-    type: BINARY
-    resize: 32x32
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:car-electric
-    id: icon_energy_ev
-    type: BINARY
-    resize: 32x32
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:target
-    id: icon_ev_charge_goal
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:power-plug-outline
-    id: icon_energy_other
-    type: BINARY
-    resize: 32x32
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:solar-power
-    id: icon_energy_solar
-    type: BINARY
-    resize: 32x32
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:lightning-bolt
-    id: icon_charger_lightning
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:weather-sunny
-    id: icon_charger_sun
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:solar-power
-    id: icon_charger_solar_power
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:pause
-    id: icon_charger_pause
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:power-plug-off
-    id: icon_charger_unplug
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:key-variant
-    id: icon_charger_key
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:calendar-clock
-    id: icon_charger_clock
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:alert-circle-outline
-    id: icon_charger_error
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  # Weather (big condition icons)
-  - file: mdi:weather-sunny
-    id: icon_weather_sunny
-    type: BINARY
-    resize: 80x80
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:weather-cloudy
-    id: icon_weather_cloudy
-    type: BINARY
-    resize: 80x80
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:weather-partly-rainy
-    id: icon_weather_rain_light
-    type: BINARY
-    resize: 80x80
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:weather-rainy
-    id: icon_weather_rain_medium
-    type: BINARY
-    resize: 80x80
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  - file: mdi:weather-pouring
-    id: icon_weather_rain_heavy
-    type: BINARY
-    resize: 80x80
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
-  # School (rechtsonder kwadrant): https://pictogrammers.com/library/mdi/icon/school
-  - file: mdi:school
-    id: icon_school
-    type: BINARY
-    resize: 48x48
-    transparency: opaque
-    dither: FLOYDSTEINBERG
-    invert_alpha: true
+  # New `platform: file` format (required in ESPHome 2027.1); shared options in `defaults:`.
+  - platform: file
+    defaults:
+      type: BINARY
+      transparency: opaque
+      dither: FLOYDSTEINBERG
+      invert_alpha: true
+    files:
+      - file: mdi:home-lightning-bolt-outline
+        id: icon_energy_net_home
+        resize: 32x32
+      - file: mdi:heat-pump
+        id: icon_energy_heat_pump
+        resize: 32x32
+      - file: mdi:car-electric
+        id: icon_energy_ev
+        resize: 32x32
+      - file: mdi:target
+        id: icon_ev_charge_goal
+        resize: 48x48
+      - file: mdi:power-plug-outline
+        id: icon_energy_other
+        resize: 32x32
+      - file: mdi:solar-power
+        id: icon_energy_solar
+        resize: 32x32
+      - file: mdi:lightning-bolt
+        id: icon_charger_lightning
+        resize: 48x48
+      - file: mdi:weather-sunny
+        id: icon_charger_sun
+        resize: 48x48
+      - file: mdi:solar-power
+        id: icon_charger_solar_power
+        resize: 48x48
+      - file: mdi:pause
+        id: icon_charger_pause
+        resize: 48x48
+      - file: mdi:power-plug-off
+        id: icon_charger_unplug
+        resize: 48x48
+      - file: mdi:key-variant
+        id: icon_charger_key
+        resize: 48x48
+      - file: mdi:calendar-clock
+        id: icon_charger_clock
+        resize: 48x48
+      - file: mdi:alert-circle-outline
+        id: icon_charger_error
+        resize: 48x48
+      # Weather (big condition icons)
+      - file: mdi:weather-sunny
+        id: icon_weather_sunny
+        resize: 80x80
+      - file: mdi:weather-cloudy
+        id: icon_weather_cloudy
+        resize: 80x80
+      - file: mdi:weather-partly-rainy
+        id: icon_weather_rain_light
+        resize: 80x80
+      - file: mdi:weather-rainy
+        id: icon_weather_rain_medium
+        resize: 80x80
+      - file: mdi:weather-pouring
+        id: icon_weather_rain_heavy
+        resize: 80x80
+      # School (rechtsonder kwadrant): https://pictogrammers.com/library/mdi/icon/school
+      - file: mdi:school
+        id: icon_school
+        resize: 48x48
 
 spi:
   clk_pin: GPIO7
