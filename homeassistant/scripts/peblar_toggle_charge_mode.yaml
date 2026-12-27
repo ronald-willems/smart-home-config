@@ -1,0 +1,48 @@
+# Peblar smart charging mode toggle — triggered by the green button on the
+# reTerminal E1001 (also callable from HA dashboards / Developer Tools).
+#
+# Toggle rule (status = sensor.peblar_ev_charger_display_status):
+# - "Gepauzerd" (paused), "Slim zon" (smart_solar), "Snellaad zon" (fast_solar),
+#   "Pure zon" (pure_solar), "Gepland" (scheduled)  → set select to `default`
+#   (full-speed grid charging).
+# - "Laden" (charging, i.e. already `default`)      → set select to `smart_solar`.
+# - "NFC nodig" (not_authenticated)                 → do nothing (mode invisible until auth).
+# - "Geen EV" (no_ev_connected), error              → do nothing.
+#
+# No goal involved: works for any connected car. While connected, no automation
+# overrides this choice (`peblar_safety_smart_solar` only acts when unplugged);
+# on unplug the safety harness resets the mode to smart_solar again.
+peblar_toggle_charge_mode:
+  alias: "Laden: Wissel laadmodus (standaard / slim zon)"
+  description: >
+    Toggles the Peblar smart charging mode between default (full speed) and
+    smart_solar, depending on the current display status. Only acts while an EV
+    is connected (charging or suspended and authenticated).
+  mode: single
+  sequence:
+    - condition: state
+      entity_id: sensor.peblar_ev_charger_state
+      state:
+        - charging
+        - suspended
+    - condition: state
+      entity_id: input_boolean.peblar_ev_charger_session_authenticated
+      state: "on"
+    - choose:
+        - conditions:
+            - condition: state
+              entity_id: sensor.peblar_ev_charger_display_status
+              state: charging
+          sequence:
+            - action: select.select_option
+              target:
+                entity_id: select.peblar_ev_charger_smart_charging
+              data:
+                option: smart_solar
+      default:
+        # paused / smart_solar / fast_solar / pure_solar / scheduled
+        - action: select.select_option
+          target:
+            entity_id: select.peblar_ev_charger_smart_charging
+          data:
+            option: default

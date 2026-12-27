@@ -3,7 +3,9 @@
 # Mapping (Seeed E10xx / E1001):
 # - Right white button: GPIO4  → Up
 # - Left white button:  GPIO5  → Down
-# - Green button:       GPIO3  (unused for now)
+# - Green button:       GPIO3  → toggle charge mode (HA script peblar_toggle_charge_mode)
+#   Only acts while an EV is connected; display refresh happens automatically on
+#   status changes (auto refresh).
 #
 # Device-side copy of input_number.ev_charge_goal_morning (see globals + reTerminalESPHome.yaml
 # on_value) so rapid presses do not all read the same lagging HA mirror state.
@@ -78,7 +80,7 @@ binary_sensor:
             delta: -5.0
 
   - platform: gpio
-    id: button_green_refresh
+    id: button_green_toggle_mode
     internal: true
     pin:
       number: GPIO3
@@ -86,5 +88,10 @@ binary_sensor:
       inverted: true
     on_press:
       then:
-        - component.update: epaper_display
+        # Logic lives in HA (readable, reusable from dashboards):
+        # default <-> smart_solar toggle, only while an EV is connected.
+        - homeassistant.service:
+            service: script.turn_on
+            data:
+              entity_id: script.peblar_toggle_charge_mode
 

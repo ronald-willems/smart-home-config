@@ -113,6 +113,39 @@ The generic [Display](https://esphome.io/components/display/#basic-shapes) doc s
 
 Implementation reference in ESPHome source: `waveshare_epaper.cpp` — `WaveshareEPaper::fill()` and `WaveshareEPaper::draw_absolute_pixel_internal()`.
 
+## Machine setup (new laptop bootstrap)
+
+A fresh machine needs three things before any workflow in this file works:
+
+1. **Toolchain (macOS + Homebrew):**
+
+   ```bash
+   brew install esphome samba jq
+   ```
+
+   - `esphome` — the Homebrew formula ships the CLI on its own Python (ESPHome needs **Python 3.12+**; the macOS system Python is older, so plain `pip3 install esphome` into system Python does **not** reliably produce a working `esphome` binary).
+   - `samba` — provides `smbclient` for [`scripts/deploy-homeassistant.sh`](scripts/deploy-homeassistant.sh). Homebrew installs it under `/opt/homebrew/opt/samba/bin`, which may need to be on `PATH` (the script checks bare `smbclient`).
+   - `jq` — used by the `ha-get.sh` helper.
+
+2. **Local secrets (gitignored, never commit):**
+
+   ```bash
+   cp secrets.yaml.example secrets.yaml          # Wi-Fi SSID/pass, HA Samba creds, HA API token
+   cp deploy.local.yaml.example deploy.local.yaml  # ota_device, ha_samba_host, ha_api_url, ...
+   ```
+
+3. **Verify:**
+
+   ```bash
+   esphome version                              # CLI on PATH
+   smbclient --version                          # Samba deploy path
+   ./scripts/ha-get.sh sun.sun .state           # HA API reachable
+   ```
+
+   First `esphome compile` downloads the PlatformIO toolchain into `~/.platformio` and takes a while.
+
+Alternative to step 1: the ESPHome **Device Builder** desktop app or the HA add-on bundle their own Python (<https://esphome.io/install/>), but the CLI + Homebrew route is what the repo's deploy scripts expect.
+
 ## Secrets
 
 - Local: copy [`secrets.yaml.example`](secrets.yaml.example) to `secrets.yaml` and fill in real values.
