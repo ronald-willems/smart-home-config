@@ -1,80 +1,77 @@
 # Wake-up light alarm for Kamer Marlies.
 # Requires:
 #   helpers/input_datetime/kamer_marlies.yaml    -> input_datetime.wakeup_time
+#   helpers/input_number/kamer_marlies.yaml      -> input_number.kamer_marlies_wakeup_duration (minutes)
 #   helpers/input_boolean/kamer_marlies.yaml     -> input_boolean.kamer_marlies_wakeup_enabled
 #   helpers/light/kamer_marlies.yaml             -> light.kamer_marlies (light group)
 #
 # This file must be a YAML *list* (`- id: ...`): !include_dir_merge_list silently skips anything else.
 #
-# Fades from dim warm (5%, 2210 K) to bright neutral (3500 K) in 10 minutes: 100 steps of 6 seconds.
+# Fades from dim warm (5%, 2210 K) to bright neutral (3500 K) in the configured 10-60 minutes. A step always takes
+# 6 seconds; a longer fade has more, smaller steps. The duration is read once, when the fade starts.
 # Brightness and color temperature are sent as separate, non-overlapping commands because IKEA TRADFRI
 # bulbs can abort a running brightness transition when a color command arrives.
 #
-# Manual override: if the light is switched off, or its brightness is no longer what the previous step
-# set, the fade stops for that day and leaves the light alone. The tolerance of 8 (out of 255, about 3%)
-# absorbs rounding and late reports from the bulbs, so smaller manual changes are not noticed.
+# Stopping: pressing or holding on/off on either remote stops the fade for that day, and so does switching
+# off the alarm. These are triggers too: `mode: restart` cancels the running fade, and the new run ends at
+# once because it was not started by the alarm. Any other change (dashboard, left/right buttons) is
+# overwritten by the next step. The buttons themselves are handled in kamer_marlies_dimmer.yaml.
 #
-# The bulbs reported "off" a few seconds after a start at 1%, without anyone touching them. So the fade
-# starts at 5%, and "off" only counts as a manual change after the first 5 steps (30 seconds).
+# A bulb sometimes misses a Zigbee command ("device did not respond"), which would abort the whole fade.
+# `continue_on_error` keeps it going; the next step corrects the bulb.
 
 - id: kamer_marlies_wakeup
   alias: "Wake-up light Kamer Marlies"
-  description: "Smooth fade-in of the Kamer Marlies spots at the configured alarm time."
-  mode: single
+  description: "Smooth fade-in of the Kamer Marlies spots at the configured alarm time. On/off on a remote stops it."
+  mode: restart
 
   triggers:
     - trigger: time
       at: input_datetime.wakeup_time
+      id: "alarm"
+    - trigger: state
+      entity_id:
+        - event.ikea_of_sweden_rodret_dimmer_on_button
+        - event.ikea_of_sweden_rodret_dimmer_off_button
+        - event.ikea_of_sweden_remote_control_n2_on_button
+        - event.ikea_of_sweden_remote_control_n2_off_button
+      not_to: ["unavailable", "unknown"]
+      id: "button"
+    - trigger: state
+      entity_id: input_boolean.kamer_marlies_wakeup_enabled
+      to: "off"
+      id: "disabled"
 
   conditions:
+    # Ignore old button events that reappear after a restart or when a remote becomes available again.
+    - condition: template
+      value_template: "{{ trigger.id != 'button' or (now() - as_datetime(trigger.to_state.state)).total_seconds() < 5 }}"
+
+  actions:
+    # Button presses and disabling only need to cancel the running fade, so they end here.
+    - condition: trigger
+      id: "alarm"
     - condition: state
       entity_id: input_boolean.kamer_marlies_wakeup_enabled
       state: "on"
-
-  actions:
+    - variables:
+        steps: "{{ states('input_number.kamer_marlies_wakeup_duration') | float(10) | round(0) | int * 10 }}"
     - repeat:
-        count: 100
+        count: "{{ steps }}"
         sequence:
-          # Stop if the alarm was switched off mid-fade.
-          - if:
-              - condition: state
-                entity_id: input_boolean.kamer_marlies_wakeup_enabled
-                state: "off"
-            then:
-              - stop: "Wake-up alarm disabled during fade."
-          # Stop if someone changed the light since the previous step.
-          - if:
-              - condition: template
-                value_template: >
-                  {% set actual = state_attr('light.kamer_marlies', 'brightness') %}
-                  {% set expected = 13 + (repeat.index - 2) * 242 / 99 %}
-                  {{ repeat.index > 1
-                     and ((repeat.index > 5 and is_state('light.kamer_marlies', 'off'))
-                          or (actual is number and (actual - expected) | abs > 8)) }}
-            then:
-              - stop: "Light changed manually during fade."
           - action: light.turn_on
+            continue_on_error: true
             target:
               entity_id: light.kamer_marlies
             data:
-              brightness: "{{ (13 + (repeat.index - 1) * 242 / 99) | round(0) | int }}"
+              brightness: "{{ (13 + (repeat.index - 1) * 242 / (steps - 1)) | round(0) | int }}"
               transition: 1
           - delay: "00:00:02"
-          # A color command would switch the light back on, so check for "off" here too.
-          - if:
-              - condition: template
-                value_template: "{{ repeat.index > 5 and is_state('light.kamer_marlies', 'off') }}"
-            then:
-              - stop: "Light switched off manually during fade."
-          - if:
-              - condition: state
-                entity_id: light.kamer_marlies
-                state: "on"
-            then:
-              - action: light.turn_on
-                target:
-                  entity_id: light.kamer_marlies
-                data:
-                  color_temp_kelvin: "{{ (2210 + (repeat.index - 1) * 1290 / 99) | round(0) | int }}"
-                  transition: 1
+          - action: light.turn_on
+            continue_on_error: true
+            target:
+              entity_id: light.kamer_marlies
+            data:
+              color_temp_kelvin: "{{ (2210 + (repeat.index - 1) * 1290 / (steps - 1)) | round(0) | int }}"
+              transition: 1
           - delay: "00:00:04"
