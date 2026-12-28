@@ -1,0 +1,13 @@
+# Merged into `input_number:` via !include_dir_merge_named helpers/input_number/
+#
+# Fade duration of the Kamer Marlies wake-up light. Dashboard-editable (slider);
+# used by automations/kamer_marlies_wakeup.yaml. No `initial:`, so the chosen value survives a restart.
+
+kamer_marlies_wakeup_duration:
+  name: Wake-up duration Kamer Marlies
+  min: 10
+  max: 60
+  step: 5
+  unit_of_measurement: min
+  mode: slider
+  icon: mdi:timer-outline

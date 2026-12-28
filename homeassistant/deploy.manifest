@@ -14,6 +14,7 @@ homeassistant/scripts/kia_uvo_force_update.yaml|scripts/kia_uvo_force_update.yam
 homeassistant/scripts/peblar_toggle_charge_mode.yaml|scripts/peblar_toggle_charge_mode.yaml
 homeassistant/helpers/input_number/reterminal_placeholder.yaml|helpers/input_number/reterminal_placeholder.yaml
 homeassistant/helpers/input_number/car_charging.yaml|helpers/input_number/car_charging.yaml
+homeassistant/helpers/input_number/kamer_marlies.yaml|helpers/input_number/kamer_marlies.yaml
 homeassistant/helpers/input_boolean/reterminal_placeholder.yaml|helpers/input_boolean/reterminal_placeholder.yaml
 homeassistant/helpers/input_boolean/car_charging.yaml|helpers/input_boolean/car_charging.yaml
 homeassistant/helpers/light/kamer_marlies.yaml|helpers/light/kamer_marlies.yaml

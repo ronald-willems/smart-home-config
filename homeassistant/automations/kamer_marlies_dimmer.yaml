@@ -13,7 +13,7 @@
 # `mode: restart` makes the release event (long_press_end) cancel a running loop. Loops also end by
 # themselves after the full range, in case the release event is lost.
 #
-# Turning the light off or dimming it during the wake-up fade stops that fade, see kamer_marlies_wakeup.yaml.
+# Pressing or holding on/off during the wake-up fade stops that fade, see kamer_marlies_wakeup.yaml.
 
 - id: kamer_marlies_dimmer
   alias: "Dimmer Kamer Marlies"
